@@ -6,8 +6,8 @@ pages_build_output_dir = "public"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "YOUR-D1-NAME"
-database_id = "PUT-D1-DATABASE-ID-HERE"
+database_name = "magazine-sarawa"
+database_id = "12726070-fd4d-4164-92e3-8ee141baed64"
 
 # الصور تُحفظ في D1 (مجاني). لاستخدام R2 لاحقاً أضف:
 # [[r2_buckets]]
