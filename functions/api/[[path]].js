@@ -491,15 +491,19 @@ async function articlesH_(env, p, me) {
     }
     case 'upload': {
       /* data = base64 خام لصورة JPEG (admin.html يرسمها على canvas ويحذف بادئة data:)، الحد 6,000,000 بايت بعد الفك */
-      if (!env.MEDIA) return J({ error: 'MEDIA binding missing' }, 500);
       let b = typeof p.data === 'string' ? p.data.replace(/^data:[^,]*,/, '').replace(/\s+/g, '') : '';
       if (!b || !/^[A-Za-z0-9+/]+={0,2}$/.test(b) || b.length % 4 === 1) return J({ error: 'ملف الصورة غير صالح' });
       const size = Math.floor(b.length * 3 / 4) - (b.endsWith('==') ? 2 : b.endsWith('=') ? 1 : 0);
-      if (size > 6000000) return J({ error: 'الصورة كبيرة جداً' });
+      const LIM = env.MEDIA ? 6000000 : 1400000; /* بلا R2: الصور في D1 وحد الصف 2MB */
+      if (size > LIM) return J({ error: 'الصورة كبيرة جداً' });
       let bytes; try { bytes = Uint8Array.from(atob(b), c => c.charCodeAt(0)); } catch (e) { return J({ error: 'ملف الصورة غير صالح' }); }
       if (bytes.length < 4 || bytes[0] !== 0xFF || bytes[1] !== 0xD8 || bytes[2] !== 0xFF) return J({ error: 'ملف الصورة غير صالح' });
       const key = crypto.randomUUID() + '.jpg';
-      await env.MEDIA.put(key, bytes, { httpMetadata: { contentType: 'image/jpeg' }, customMetadata: { name: String(p.name || 'img.jpg').slice(0, 80) } });
+      if (env.MEDIA) await env.MEDIA.put(key, bytes, { httpMetadata: { contentType: 'image/jpeg' }, customMetadata: { name: String(p.name || 'img.jpg').slice(0, 80) } });
+      else { /* مجاني بلا R2: تخزين الصورة (base64) في جدول media داخل D1 */
+        await run(env, 'CREATE TABLE IF NOT EXISTS media (k TEXT PRIMARY KEY, data TEXT NOT NULL, created TEXT)');
+        await run(env, 'INSERT INTO media(k, data, created) VALUES(?, ?, ?)', key, b, new Date().toISOString());
+      }
       return J({ url: p.__origin + '/media/' + key });
     }
     case 'delArticle':
