@@ -107,10 +107,10 @@ html.dark .note.ok{background:#25391a;color:#cfe9b8}html.dark .note.er{backgroun
 @keyframes fi{from{opacity:0}}@keyframes su{from{transform:translateY(40px);opacity:0}}
 .rs{display:flex;justify-content:space-between;align-items:center;padding:10px 2px;color:var(--mut);font-size:14px;border-top:1px solid var(--line);margin-top:14px;min-height:46px}
 .rs .em{letter-spacing:-.15em;font-size:16px}.rs a{color:var(--mut)}.rs a:hover{color:var(--pri);text-decoration:underline}
-.ra{display:flex;gap:4px;border-block:1px solid var(--line);padding:4px 0;margin-bottom:16px}.ra>*{flex:1}
+.ra{display:flex;gap:4px;border-block:1px solid var(--line);padding:4px 0;margin-bottom:16px}.ra>*{flex:1}#cmx{margin:4px 0 24px}
 .pw{position:relative}
 .rb{width:100%;display:flex;gap:6px;align-items:center;justify-content:center;min-height:46px;background:none;border:0;border-radius:10px;font:600 15px Cairo,sans-serif;color:var(--mut);cursor:pointer;transition:background .15s;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-.rb:hover{background:var(--line)}.rb.on{color:var(--pri)}.rb .e{font-size:20px;animation:pop .35s}
+.rb:hover{background:var(--line)}.rb.on{color:var(--pri)}.rb .e{font-size:24px;line-height:1;animation:pop .35s}.rb svg.i{width:24px;height:24px}.rb b{font-weight:600;font-size:15px}
 @keyframes pop{50%{transform:scale(1.5)}}
 .pk{position:absolute;bottom:calc(100% + 8px);inset-inline-start:0;display:flex;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 8px;box-shadow:0 10px 28px #0004;opacity:0;transform:translateY(10px) scale(.9);pointer-events:none;transition:.18s;z-index:6}
 .pk.open{opacity:1;transform:none;pointer-events:auto}
@@ -199,7 +199,7 @@ footer .fc a{margin:0;color:var(--mut);font-weight:500}footer .fc a:hover{color:
 <aside class="dw" id="dw" aria-hidden="true" aria-label="القائمة الجانبية"><div class="dhd"><b id="dn"></b><button class="ib" onclick="dr(0)" aria-label="إغلاق">✕</button></div><div class="dtp"><button class="btn g" id="inst" onclick="inst()">تثبيت التطبيق على الهاتف</button></div><div class="dbd" id="dl"></div></aside>
 <script>
 /* ===== الإعدادات ===== */
-const API_URL = "/api";   // رابط Web App من Apps Script
+const API_URL = "/api";   // رابط الـAPI (Cloudflare Worker)
 const FB_URL = "https://www.facebook.com/Monasabatsarawa01013535737";
 const WHATSAPP = "201009869193";  // رقم بصيغة دولية بدون +
 let ADS=[];  // [{pos:"top"|"mid"|"article", img:"https://...", link:"https://..."}]
@@ -271,7 +271,8 @@ article(id){
  ${img(a.img)?`<figure><img src="${th(a.img,1200)}" alt="${esc(a.title)}" fetchpriority="high" decoding="async"></figure>`:""}<div class="rich">${rich(a.body)}</div>
 ${tags.length?`<div class="chips">${tags.map(x=>`<a class="chip" href="#search" onclick="Q='${esc(x).replace(/'/g,"")}'">#${esc(x)}</a>`).join("")}</div>`:""}
 <div id="rx" data-id="${esc(a.id)}">${rxH(a.id)}</div>
-${adSlot("article")}${flag(CFG.comments)?`<p><button class="btn g" id="cms" onclick="cmGo()">التعليقات</button></p>`:""}${rel.length?`<h2 class="h">اقرأ أيضاً</h2>${grid(rel)}`:""}</article>`},
+${flag(CFG.comments)?'<div id="cmx"><div id="cl"></div><div id="cr" role="status"></div><div id="cf"></div></div>':""}
+${adSlot("article")}${rel.length?`<h2 class="h">اقرأ أيضاً</h2>${grid(rel)}`:""}</article>`},
 search(){return`<h1>نتائج البحث</h1><div id="res" style="margin-top:12px"></div>`},
 saved(){const s=saved();return`<h1>المحفوظات</h1><div style="height:12px"></div>`+grid(DATA.filter(a=>s.includes(String(a.id))))},
 submit(){return`<h1>أرسل مشاركتك</h1><p>خبر، مناسبة، صورة، إعلان، ترشيح شخصية، اقتراح، تصحيح أو بلاغ. سنراجعها قبل النشر.</p>
@@ -336,7 +337,7 @@ function route(){
  const isH=!h.startsWith("u-")&&h!=="friends"&&!h.startsWith("chat")&&h!=="messages"&&h!=="profile"&&!PAGES[h]&&(k==="home"||!view[k]);document.body.classList.toggle("home",isH);
  if(k==="search"){document.body.classList.add("so");const q=$("#hq");if(q&&q.value!==Q)q.value=Q;ds(Q);if(!Q&&q&&!KEEP)q.focus()}else if(document.activeElement!==$("#hq"))document.body.classList.remove("so");
  if($("#dw").classList.contains("open"))drawer();
- if(k==="article"){meta(v);cmL(v);rxInit();rxLoad(v);nRead(v)}else document.title=CFG.name;
+ if(k==="article"){meta(v);cmR(v);cmL(v);if(flag(CFG.comments))cfOpen(v,"","",1);rxInit();rxLoad(v);nRead(v)}else document.title=CFG.name;
  crumbs(h);
  if(!KEEP)scrollTo(0,0)}
 function theme(){const d=document.documentElement.classList.toggle("dark");ls("dk",d);pi()}
@@ -377,11 +378,12 @@ function cmR(aid){const c=$("#cl");if(!c)return;const L=CML[aid]||[],ids=new Set
  c.innerHTML=tops.map(x=>one(x,"")+`<div class="kids">${L.filter(k=>k.parent===x.id).map(k=>one(k,x.id)).join("")}<div id="rf-${esc(x.id)}"></div></div>`).join("")+pend.map(x=>one(x,"",1)).join("")}
 function cmL(id){const c=$("#cl");if(!c||!API_URL)return;(can("comList")?adm("comList",{ref:String(id)}):fetch(API_URL+"?type=comments&id="+encodeURIComponent(id)+TQ()).then(r=>r.json())).then(L=>{if(Array.isArray(L)){CML[id]=L;cmR(id)}}).catch(()=>{})}
 function cfClose(){document.querySelectorAll(".cf").forEach(x=>x.remove())}
-function cfOpen(aid,root,to){cfClose();const t=root?document.getElementById("rf-"+root):$("#cf");if(!t)return;
- if(!USER&&cReq()){t.innerHTML=`<div class="cf note">سجّل الدخول لكتابة تعليق. <button class="btn g" type="button" onclick="ul()">تسجيل الدخول</button></div>`;return}t.innerHTML=`<form class="cf" onsubmit="cm(event,'${esc(aid)}','${esc(root||"")}')">${USER?`<div class="who"><span class="av">${avH(USER)}</span>${esc(USER.name)}</div>`:`<input class="inp" id="cn" required placeholder="الاسم" value="${esc(ls("cname")||"")}">${hasAuth()?'<button class="lk" type="button" onclick="ul()">أو سجّل الدخول بحسابك</button>':""}`}<textarea class="inp" id="ct" rows="3" required placeholder="${to?"اكتب ردك":"اكتب تعليقك"}"></textarea><div class="bar"><button class="btn g">إرسال</button><button class="btn o" type="button" onclick="cfClose()">إلغاء</button></div></form>`;
- const x=$("#ct");if(to)x.value="@"+to+" ";(USER||ls("cname")?x:$("#cn")).focus();t.scrollIntoView({behavior:"smooth",block:"center"})}
+function cfCancel(aid){cfClose();cfOpen(aid,"","",1)}
+function cfOpen(aid,root,to,q){cfClose();const t=root?document.getElementById("rf-"+root):$("#cf");if(!t)return;
+ if(!USER&&cReq()){t.innerHTML=`<div class="cf note">سجّل الدخول لكتابة تعليق. <button class="btn g" type="button" onclick="ul()">تسجيل الدخول</button></div>`;return}t.innerHTML=`<form class="cf" onsubmit="cm(event,'${esc(aid)}','${esc(root||"")}')">${USER?`<div class="who"><span class="av">${avH(USER)}</span>${esc(USER.name)}</div>`:`<input class="inp" id="cn" required placeholder="الاسم" value="${esc(ls("cname")||"")}">${hasAuth()?'<button class="lk" type="button" onclick="ul()">أو سجّل الدخول بحسابك</button>':""}`}<textarea class="inp" id="ct" rows="3" required placeholder="${to?"اكتب ردك":"اكتب تعليقك"}"></textarea><div class="bar"><button class="btn g">إرسال</button><button class="btn o" type="button" onclick="cfCancel('${esc(aid)}')">إلغاء</button></div></form>`;
+ if(q)return;const x=$("#ct");if(to)x.value="@"+to+" ";(USER||ls("cname")?x:$("#cn")).focus();t.scrollIntoView({behavior:"smooth",block:"center"})}
 async function cm(e,aid,parent){e.preventDefault();const f=e.target,r=$("#cr"),name=USER?USER.name:$("#cn").value.trim(),text=mnEnc($("#ct").value.trim());busy(f,1);stt(r,"",WAIT);const j=await post({type:"تعليق",ref:aid,name,text,parent:parent||"",token:USER&&USER.token});busy(f,0);
- if(j.error==="expired"){uOut(1);stt(r,"er","انتهت جلستك، سجّل الدخول من جديد");return}if(j.ok&&j.auto){cfClose();stt(r,"ok","تم نشر تعليقك.");cmL(aid);return}if(j.ok){ls("cname",name);const p=pcG();p[aid]=[...(p[aid]||[]),{name,text,date:new Date().toISOString()}].slice(-30);ls("pc",p);cfClose();stt(r,"ok","وصل تعليقك بنجاح وسيظهر بعد مراجعة المشرف.");cmR(aid)}else stt(r,"er",esc(j.error||"تعذر إرسال التعليق، حاول مرة أخرى"))}
+ if(j.error==="expired"){uOut(1);stt(r,"er","انتهت جلستك، سجّل الدخول من جديد");return}if(j.ok&&j.auto){cfClose();cfOpen(aid,"","",1);stt(r,"ok","تم نشر تعليقك.");cmL(aid);rxLoad(aid);return}if(j.ok){ls("cname",name);const p=pcG();p[aid]=[...(p[aid]||[]),{name,text,date:new Date().toISOString()}].slice(-30);ls("pc",p);cfClose();cfOpen(aid,"","",1);stt(r,"ok","وصل تعليقك بنجاح وسيظهر بعد مراجعة المشرف.");cmR(aid)}else stt(r,"er",esc(j.error||"تعذر إرسال التعليق، حاول مرة أخرى"))}
 /* ===== التفاعلات ===== */
 const RX=[["like","👍","أعجبني"],["love","❤️","أحببته"],["haha","😂","أضحكني"],["wow","😮","واو"],["sad","😢","أحزنني"],["angry","😡","أغضبني"]];
 const DID=(()=>{let d=ls("did");if(!d){d="d"+(self.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now()+""+Math.random()).replace(/[^a-z0-9]/gi,"");ls("did",d)}return d})();
@@ -390,8 +392,8 @@ const rr=()=>{KEEP=1;route();KEEP=0};
 const myrx=id=>(ls("rx")||{})[id]||"",rxT=o=>RX.reduce((s,r)=>s+(o.c[r[0]]||0),0);
 const isNew=a=>String(a.date).length>10&&Date.now()-new Date(a.date)<864e5,nwb=a=>isNew(a)?'<span class="nw">جديد</span>':"";
 const cst=a=>{const n=RXALL[a.id]||0,v=+a.views||0;return n||v?`<div class="cs">${n?`<span class="st">${ic("heart")} ${n.toLocaleString("ar-EG")}</span>`:""}${v?`<span class="st">${ic("eye")} ${v.toLocaleString("ar-EG")}</span>`:""}</div>`:""};
-function rxH(id){const o=RXC[id]||{c:{},n:0},t=rxT(o),m=myrx(id),mr=RX.find(r=>r[0]===m),top=RX.filter(r=>o.c[r[0]]).sort((a,b)=>o.c[b[0]]-o.c[a[0]]).slice(0,3),cm=flag(CFG.comments),i=esc(id);
- return`<div class="rs"><span>${t?`<button class="rxw" onclick="whoRx('${i}')" aria-label="عرض المتفاعلين"><span class="em">${top.map(r=>r[1]).join("")}</span> <b>${t.toLocaleString("ar-EG")}</b></button>`:'<span class="mu">كن أول من يتفاعل</span>'}</span>${cm&&o.n?`<a href="javascript:cmGo()">${AN(o.n,["تعليق","تعليقان","تعليقات","تعليقاً"])}</a>`:""}</div><div id="who"></div><div class="ra"><div class="pw"><button class="rb${m?" on":""}" id="lk" aria-label="أعجبني">${mr?`<span class="e">${mr[1]}</span> ${mr[2]}`:ic("like")+" أعجبني"}</button><div class="pk" id="pk" role="group" aria-label="اختر تفاعلك">${RX.map(r=>`<button onclick="react('${i}','${r[0]}')" title="${r[2]}" aria-label="${r[2]}">${r[1]}</button>`).join("")}</div></div>${cm?`<button class="rb" onclick="cmGo()">${ic("msg")} تعليق</button>`:""}<button class="rb" onclick="shr()">${ic("share")} مشاركة</button></div>`}
+function rxH(id){const o=RXC[id]||{c:{},n:0,s:0},t=rxT(o),m=myrx(id),mr=RX.find(r=>r[0]===m),top=RX.filter(r=>o.c[r[0]]).sort((a,b)=>o.c[b[0]]-o.c[a[0]]).slice(0,3),cm=flag(CFG.comments),i=esc(id),N=n=>n?`<b>${(+n).toLocaleString("ar-EG")}</b>`:"";
+ return`<div class="rs"><span>${t?`<button class="rxw" onclick="whoRx('${i}')" aria-label="عرض المتفاعلين"><span class="em">${top.map(r=>r[1]).join("")}</span></button>`:'<span class="mu">كن أول من يتفاعل</span>'}</span></div><div id="who"></div><div class="ra"><div class="pw"><button class="rb${m?" on":""}" id="lk" aria-label="${mr?mr[2]:"أعجبني"}">${mr?`<span class="e">${mr[1]}</span>`:ic("like")}${N(t)}</button><div class="pk" id="pk" role="group" aria-label="اختر تفاعلك">${RX.map(r=>`<button onclick="react('${i}','${r[0]}')" title="${r[2]}" aria-label="${r[2]}">${r[1]}</button>`).join("")}</div></div>${cm?`<button class="rb" onclick="cmGo()" aria-label="تعليق">${ic("msg")}${N(o.n)}</button>`:""}<button class="rb" onclick="shr()" aria-label="مشاركة">${ic("share")}${N(o.s)}</button></div>`}
 function rxInit(){const b=$("#lk");if(!b)return;const w=b.parentNode,p=$("#pk"),id=$("#rx").dataset.id;let t,lp=0;const op=()=>p.classList.add("open"),cl=()=>p.classList.remove("open");
  b.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")return;lp=0;t=setTimeout(()=>{lp=1;op()},420)});
  ["pointerup","pointerleave","pointercancel"].forEach(n=>b.addEventListener(n,()=>clearTimeout(t)));
@@ -406,7 +408,7 @@ function react(id,k){if(rxReq()&&!USER){tst("سجّل الدخول للتعبي�
  if(API_URL)post({type:"تفاعل",ref:String(id),contact:DID,text:nk||"none",token:USER&&USER.token}).then(j=>{if(j&&j.error==="expired"){uOut(1);return}if(j&&j.error){tst(j.error);rxLoad(id);return}if(j&&j.c){RXC[id]=j;RXALL[id]=rxT(j);rxPaint(id)}})}
 function rxLoad(id){if(!API_URL)return;fetch(API_URL+"?type=rx&id="+encodeURIComponent(id)).then(r=>r.json()).then(j=>{if(j&&j.c){RXC[id]=j;RXALL[id]=rxT(j);rxPaint(id)}}).catch(()=>{})}
 async function rxAll(){if(!API_URL)return;try{const j=await fetch(API_URL+"?type=rxall").then(r=>r.json());if(j&&!j.error&&!Array.isArray(j)){RXALL=j;const a=document.activeElement;if(!/^#a-/.test(location.hash)&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))rr()}}catch(e){}}
-function cmGo(){const a=curA();if(!a)return;const id=String(a.id);sheet(`<div class="cmw"><div class="cmh"><h2 class="h">التعليقات</h2><button class="ib" onclick="shx()">إغلاق</button></div><div id="cl"></div><div id="cr"></div><div id="cf"></div></div>`);cmR(id);cmL(id);cfOpen(id);const c=$(".cmw");if(c)c.scrollTop=0}
+function cmGo(){const a=curA();if(!a)return;cfOpen(String(a.id),"","")}
 addEventListener("hashchange",()=>{shx();cfClose()});
 function amc(b){const d=b.closest("details");if(d)d.open=false}
 async function pwToggle(id){if(!USER||USER.adm){ul();return}const on=!(ls("pw")||[]).includes(String(id)),j=await chApi({action:"watch",op:"toggle",ref:id,on});if(j.list){ls("pw",j.list);tst(on?"ستصلك إشعارات التعليقات الجديدة":"تم إيقاف الإشعارات");route()}else tst(j.error||"تعذر التنفيذ")}
@@ -416,11 +418,12 @@ async function auFriend(code){if(!USER||USER.adm){ul();return}const w=await frAp
 function curA(){return DATA.find(x=>String(x.id)===location.hash.slice(3))}
 function shr(){const a=curA();if(!a)return;const u=location.href.split("#")[0]+"#a-"+a.id,U=encodeURIComponent(u),T=encodeURIComponent(a.title),B=encodeURIComponent(a.title+"\n"+u);
  const P=[["wa","واتساب","https://wa.me/?text="+B,"#25D366"],["fb","فيسبوك","https://www.facebook.com/sharer/sharer.php?u="+U,"#1877F2"],["tg","تيليجرام","https://t.me/share/url?url="+U+"&text="+T,"#229ED9"],["x","إكس","https://twitter.com/intent/tweet?text="+T+"&url="+U,"#111"],["in","لينكدإن","https://www.linkedin.com/sharing/share-offsite/?url="+U,"#0A66C2"],["mail","بريد","mailto:?subject="+T+"&body="+B,"#7a6f4c"]];
- const g=P.map(([i,n,h,c])=>`<a class="si" href="${esc(h)}" target="_blank" rel="noopener" onclick="shx()"><span style="background:${c}">${i==="x"?"𝕏":i==="in"?"in":ic(i)}</span>${n}</a>`).join("")+`<button class="si" data-u="${esc(u)}" onclick="cp(this.dataset.u);shx()"><span style="background:#3f7d2c">${ic("link")}</span>نسخ الرابط</button>`+(navigator.share?`<button class="si" onclick="nsh()"><span style="background:#9a6208">${ic("share")}</span>المزيد</button>`:"");
+ const g=P.map(([i,n,h,c])=>`<a class="si" href="${esc(h)}" target="_blank" rel="noopener" onclick="shCount();shx()"><span style="background:${c}">${i==="x"?"𝕏":i==="in"?"in":ic(i)}</span>${n}</a>`).join("")+`<button class="si" data-u="${esc(u)}" onclick="cp(this.dataset.u);shCount();shx()"><span style="background:#3f7d2c">${ic("link")}</span>نسخ الرابط</button>`+(navigator.share?`<button class="si" onclick="nsh()"><span style="background:#9a6208">${ic("share")}</span>المزيد</button>`:"");
  const d=document.createElement("div");d.className="sh";d.innerHTML=`<div class="shc" role="dialog" aria-label="مشاركة"><div class="shh"><b>مشاركة الخبر</b><button class="ib" onclick="shx()" aria-label="إغلاق">✕</button></div><p class="shp">${esc(a.title)}</p><div class="shg">${g}</div></div>`;
  d.onclick=e=>{if(e.target===d)shx()};document.body.appendChild(d)}
+function shCount(){const a=curA();if(!a)return;const id=String(a.id),d=ls("shd")||{};if(d[id])return;d[id]=1;ls("shd",d);const o=RXC[id]||(RXC[id]={c:{},n:0});o.s=(o.s||0)+1;rxPaint(id);if(API_URL)post({type:"عد_مشاركة",ref:id}).then(j=>{if(j&&j.c){RXC[id]=j;rxPaint(id)}})}
 function shx(){document.querySelectorAll(".sh").forEach(x=>x.remove())}
-function nsh(){const a=curA();navigator.share({title:a.title,url:location.href.split("#")[0]+"#a-"+a.id}).catch(()=>{});shx()}
+function nsh(){const a=curA();navigator.share({title:a.title,url:location.href.split("#")[0]+"#a-"+a.id}).then(shCount).catch(()=>{});shx()}
 /* ===== الإشعارات ===== */
 let NT=ls("nt")||[];
 const nUn=()=>NT.filter(x=>!x.r).length,nSave=()=>{ls("nt",NT);nBadge()};
