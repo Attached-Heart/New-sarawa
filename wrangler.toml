@@ -1,19 +1,17 @@
-name = "YOUR-PROJECT-NAME"
+name = "new-sarawa"                  # يجب أن يطابق اسم المشروع في Cloudflare
+main = "src/worker.js"
 compatibility_date = "2026-11-01"
-# مجلد الموقع فقط (index.html, admin.html, privacy.html, data-deletion.html, sw.js, manifest.json, icon.png)
-# هكذا لا تُنشر wrangler.toml و schema.sql للعامة. مجلد functions/ يبقى في جذر المشروع.
-pages_build_output_dir = "public"
+
+[assets]
+directory = "./public"               # ملفات الموقع
+binding = "ASSETS"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "magazine-sarawa"
-database_id = "12726070-fd4d-4164-92e3-8ee141baed64"
+database_name = "YOUR-D1-NAME"
+database_id = "PUT-D1-DATABASE-ID-HERE"
 
-# الصور تُحفظ في D1 (مجاني). لاستخدام R2 لاحقاً أضف:
-# [[r2_buckets]]
-# binding = "MEDIA"
-# bucket_name = "اسم-الـbucket"
+[triggers]
+crons = ["*/10 * * * *"]             # النشر التلقائي على فيسبوك (لا ينشر إلا بعد تفعيله من اللوحة)
 
-# أسرار (تُضبط بالأمر لا هنا):
-#   npx wrangler pages secret put ADMIN_KEY   <- كلمة سر المالك (المستخدم admin)
-#   npx wrangler pages secret put CRON_KEY    <- مفتاح عشوائي طويل لنشر فيسبوك التلقائي
+# السر (من لوحة Cloudflare: Settings > Variables and Secrets): ADMIN_KEY
