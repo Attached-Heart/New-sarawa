@@ -109,10 +109,8 @@ async function actor_(env, t) {
 /* ---- الإعدادات (كانت الإعدادات!A1) ---- */
 async function cfg_(env) { const v = await kget(env, 'cfg'); if (!v) return {}; try { return JSON.parse(v) || {}; } catch (e) { return {}; } }
 
-/* قفل القراءة: cfg.auth.read === 'نعم' ومزوّد دخول مضبوط */
+/* قفل القراءة: دائماً مفعّل، المحتوى للأعضاء المسجّلين فقط (لا زوار) */
 async function lock_(env, t) {
-  const A = (await cfg_(env)).auth || {};
-  if (A.read !== 'نعم' || !(A.google || A.fb)) return false;
   const a = await actor_(env, t);
   return !a || a.status === 'محظور';
 }
@@ -218,7 +216,7 @@ async function react_(env, p) {
   const A = (await cfg_(env)).auth || {}, ac = await actor_(env, p.token), id = String(p.ref || '').slice(0, 20), k = String(p.text || '');
   if (p.token && !ac) return J({ error: 'expired' });
   if (ac && ac.status === 'محظور') return J({ error: 'حسابك محظور' });
-  if (!ac && A.react === 'نعم' && (A.google || A.fb)) return J({ error: 'سجّل الدخول أولاً للتعبير بإعجابك' });
+  if (!ac) return J({ error: 'سجّل الدخول أولاً للتعبير بإعجابك' });
   const dv = ac ? await uh_(ac.uid) : String(p.contact || '').slice(0, 64);
   if (!id || !dv || (k !== 'none' && RXK.indexOf(k) < 0)) return J({ error: 'bad request' });
   if (k === 'none') await run(env, 'DELETE FROM "التفاعلات" WHERE id = ? AND device = ?', id, dv);
@@ -252,7 +250,7 @@ async function doPost(env, request) {
       mem = await actor_(env, p.token); if (!mem) return J({ error: 'expired' });
       if (mem.status === 'محظور') return J({ error: 'حسابك محظور من التعليق' });
       p.name = mem.name; p.contact = mem.email || mem.uid;
-    } else if (A.req === 'نعم' && (A.google || A.fb)) return J({ error: 'سجّل الدخول أولاً للتعليق' });
+    } else return J({ error: 'سجّل الدخول أولاً للتعليق' });
   }
   const need = isC ? [p.name, p.text] : p.type === 'اشتراك' ? [/@/.test(p.contact) && p.contact] : map[p.type] ? [1] : [p.name, p.contact, p.text];
   if (need.some(x => !String(x || '').trim())) return J({ error: 'يرجى استكمال الحقول المطلوبة' });
