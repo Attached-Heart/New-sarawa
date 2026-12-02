@@ -267,7 +267,7 @@ async function doPost(env, request) {
 /* ============ الأدوار ودخول الإدارة (Code-3 07-roles-login) ============ */
 const ROLES = {
   owner: ['*'],
-  chief: ['getAll', 'ver', 'saveArticle', 'delArticle', 'setStatus', 'delRow', 'replyComment', 'upload', 'sendNotice', 'delNotice', 'fbPost', 'comList', 'comDel', 'comSet', 'comReply', 'members', 'memInfo', 'memBan', 'msgThreads', 'msgThread', 'msgReply'],
+  chief: ['getAll', 'ver', 'stats', 'saveArticle', 'delArticle', 'setStatus', 'delRow', 'replyComment', 'upload', 'sendNotice', 'delNotice', 'fbPost', 'comList', 'comDel', 'comSet', 'comReply', 'members', 'memInfo', 'memBan', 'msgThreads', 'msgThread', 'msgReply'],
   editor: ['getAll', 'ver', 'saveArticle', 'upload'],
   moderator: ['getAll', 'ver', 'setStatus', 'delRow', 'replyComment', 'comList', 'comDel', 'comSet', 'comReply', 'members', 'memInfo', 'memBan', 'msgThreads', 'msgThread', 'msgReply'],
   ads: ['getAll', 'ver', 'saveConfig', 'upload']
@@ -411,8 +411,8 @@ async function run_(env, p) {
   }
   const allow = Object.hasOwn(ROLES, me.role) ? ROLES[me.role] : [];
   if (allow[0] !== '*' && allow.indexOf(p.action) < 0) return J({ error: 'ليست لديك صلاحية لهذا الإجراء' });
-  if (['getAll', 'ver', 'comList', 'members', 'msgThreads', 'msgThread'].indexOf(p.action) < 0) await log_(env, me.u, p.action, p.id || (p.a && p.a.id) || p.sheet || p.u || '');
-  const HS = [settingsH_, articlesH_, commentsH_, membersH_, staffH_, fbH_, noticeH_, msgH_];
+  if (['getAll', 'ver', 'stats', 'comList', 'members', 'msgThreads', 'msgThread'].indexOf(p.action) < 0) await log_(env, me.u, p.action, p.id || (p.a && p.a.id) || p.sheet || p.u || '');
+  const HS = [statsH_, settingsH_, articlesH_, commentsH_, membersH_, staffH_, fbH_, noticeH_, msgH_];
   for (const h of HS) { const r = await h(env, p, me); if (r) return r; }
   return J({ error: 'unknown action' });
 }
@@ -458,6 +458,47 @@ async function settingsH_(env, p, me) {
       return J({ ok: 1 });
     }
   }
+}
+
+/* ============ إحصاءات اللوحة الرئيسية ============ */
+async function statsH_(env, p, me) {
+  if (p.action !== 'stats') return;
+  const D = 30, day = v => { const d = new Date(v); return isNaN(d) ? '' : d.toISOString().slice(0, 10); };
+  const days = []; for (let i = D - 1; i >= 0; i--) days.push(new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
+  const idx = {}; days.forEach((d, i) => { idx[d] = i; });
+  const ser = () => days.map(() => 0), bump = (a, v) => { const i = idx[day(v)]; if (i != null) a[i]++; };
+  const com = ser(), mem = ser(), rx = ser(), sub = ser(), art = ser(), w = a => a.slice(-7).reduce((s, x) => s + x, 0);
+  (await all(env, 'SELECT date FROM "التعليقات"')).forEach(r => bump(com, r.date));
+  (await all(env, 'SELECT date FROM "التفاعلات"')).forEach(r => bump(rx, r.date));
+  (await all(env, 'SELECT date FROM "الاشتراكات"')).forEach(r => bump(sub, r.date));
+  (await all(env, `SELECT date FROM "المقالات" WHERE status = 'منشور'`)).forEach(r => bump(art, r.date));
+  const M = { total: 0, google: 0, facebook: 0, active: 0, banned: 0, staff: 0, act7: 0 };
+  (await all(env, 'SELECT provider, role, status, created, last FROM "الأعضاء"')).forEach(r => {
+    M.total++; bump(mem, r.created);
+    if (r.provider === 'google') M.google++; else M.facebook++;
+    if (r.status === 'محظور') M.banned++; else M.active++;
+    if (r.role && r.role !== 'member') M.staff++;
+    if (r.last && Date.now() - new Date(r.last).getTime() < 7 * 864e5) M.act7++;
+  });
+  const n1 = async (sql) => { try { return (await one(env, sql)).n || 0; } catch (e) { return 0; } };
+  const top = (await all(env, `SELECT id, title, section, views FROM "المقالات" WHERE status = 'منشور' ORDER BY CAST(views AS INTEGER) DESC LIMIT 6`)).map(r => ({ id: r.id, title: S_(r.title), section: S_(r.section), views: +r.views || 0 }));
+  const T = {}; (await all(env, 'SELECT id, title FROM "المقالات"')).forEach(r => { T[r.id] = S_(r.title); });
+  const topCom = (await all(env, `SELECT ref, COUNT(*) AS n FROM "التعليقات" GROUP BY ref ORDER BY n DESC LIMIT 5`)).map(r => ({ ref: r.ref, title: T[r.ref] || '', n: r.n }));
+  const secs = (await all(env, `SELECT section AS k, COUNT(*) AS n FROM "المقالات" WHERE status = 'منشور' GROUP BY section ORDER BY n DESC LIMIT 8`)).map(r => [S_(r.k) || 'بدون قسم', r.n]);
+  const rk = (await all(env, 'SELECT reaction AS k, COUNT(*) AS n FROM "التفاعلات" GROUP BY reaction ORDER BY n DESC')).map(r => [S_(r.k), r.n]);
+  return J({
+    days, ser: { com, mem, rx, sub, art },
+    wk: { com: w(com), mem: w(mem), rx: w(rx), sub: w(sub), art: w(art) },
+    tot: {
+      views: await n1(`SELECT SUM(CAST(views AS INTEGER)) AS n FROM "المقالات"`),
+      rx: await n1('SELECT COUNT(*) AS n FROM "التفاعلات"'),
+      com: await n1('SELECT COUNT(*) AS n FROM "التعليقات"'),
+      shares: await n1(`SELECT SUM(CAST(v AS INTEGER)) AS n FROM kv WHERE k GLOB 'sh[0-9]*'`),
+      msgs: await n1('SELECT COUNT(*) AS n FROM "المراسلات"'),
+      fbPosts: await n1('SELECT COUNT(*) AS n FROM "نشر فيسبوك" WHERE post_id IS NOT NULL AND post_id <> \'\'')
+    },
+    mem: M, top, topCom, secs, rk
+  });
 }
 
 /* ============ المقالات (Code-4 09-admin-articles) ============ */
