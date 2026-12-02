@@ -8,8 +8,8 @@ binding = "ASSETS"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "YOUR-D1-NAME"
-database_id = "PUT-D1-DATABASE-ID-HERE"
+database_name = "magazine-sarawa"
+database_id = "12726070-fd4d-4164-92e3-8ee141baed64"
 
 [triggers]
 crons = ["*/10 * * * *"]             # النشر التلقائي على فيسبوك (لا ينشر إلا بعد تفعيله من اللوحة)
