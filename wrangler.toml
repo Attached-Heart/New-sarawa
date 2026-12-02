@@ -1,17 +1,20 @@
-name = "mnasbat"                  # يجب أن يطابق اسم المشروع في Cloudflare
+name = "mnasbat"
 main = "src/worker.js"
 compatibility_date = "2026-11-01"
 
 [assets]
-directory = "./public"               # ملفات الموقع
+directory = "./public"
 binding = "ASSETS"
+
+[triggers]
+crons = ["*/10 * * * *"]
 
 [[d1_databases]]
 binding = "DB"
 database_name = "magazine-sarawa"
 database_id = "12726070-fd4d-4164-92e3-8ee141baed64"
 
-[triggers]
-crons = ["*/10 * * * *"]             # النشر التلقائي على فيسبوك (لا ينشر إلا بعد تفعيله من اللوحة)
-
-# السر (من لوحة Cloudflare: Settings > Variables and Secrets): ADMIN_KEY
+# لاستخدام R2 لاحقاً:
+# [[r2_buckets]]
+# binding = "MEDIA"
+# bucket_name = "اسم-الـbucket"
