@@ -177,6 +177,45 @@ footer .fc a{margin:0;color:var(--mut);font-weight:500}footer .fc a:hover{color:
 .mod{display:flex;flex-wrap:wrap;gap:12px;margin-top:2px}.mod .lk.r{color:#b3261e}.bdg{font-size:11px;background:var(--line);color:var(--mut);border-radius:999px;padding:0 8px;margin-inline-start:6px}
 .who{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-weight:700}
 .mgm{border:1px solid #8885;border-radius:10px;padding:8px 12px;margin:8px 0;margin-inline-end:32px;overflow-wrap:anywhere}.mgm.me{margin-inline:32px 0;background:#8881}.mgm p{margin:4px 0;white-space:pre-wrap}.inp,textarea,input:not([type=checkbox]):not([type=radio]),select{border-radius:14px!important}.shc,.dw,.toast,.am,.am button,.mnd,.mgm,.pfx,.note{border-radius:18px!important}.cmw{max-height:80vh;overflow:auto}.cmh{display:flex;justify-content:space-between;align-items:center}.am[open]{position:relative}.am[open]>button{background:var(--bg,#fff);border:1px solid #8885;text-align:start}.mnd{border:1px solid #8886;border-radius:10px;background:var(--bg,#fff);margin:4px 0;max-height:220px;overflow:auto}.mni{display:block;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid #8883;padding:10px;font:inherit;color:inherit;cursor:pointer}.rxw{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:6px 0}.th{display:flex;gap:8px;align-items:start}.th h1{flex:1}.am summary{list-style:none;cursor:pointer;font-size:26px;padding:0 12px}.am button{display:block;width:100%;padding:10px}.pfd{display:grid;grid-template-columns:auto 1fr;gap:8px 16px}.pfd dd{margin:0;overflow-wrap:anywhere}.pfg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pfs{text-align:center;padding:12px 4px;border:1px solid #8885;border-radius:10px}.pfs b{display:block;font-size:24px}.pfc{border-bottom:1px solid #8884;padding:8px 0;overflow-wrap:anywhere}.pfx{margin-top:32px;padding:16px;border:2px solid #b42318;border-radius:10px}.pfx h2{margin-top:0}.pfb{background:#b42318;color:#fff}body.gate #mn,body.gate #sb,body.gate .hs,body.gate #bell,body.gate #ub,body.gate .ticker,body.gate nav,body.gate #dw,body.gate #ov,body.gate footer,body.gate .fab{display:none!important}
+/* ===== v4: واجهة شبيهة بفيسبوك (نفس الألوان) ===== */
+#fbt{display:flex;background:var(--card);border-top:1px solid var(--line);z-index:35}
+#fbt[hidden]{display:none}
+#fbt a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px 6px;color:var(--mut);font:700 11px Cairo,sans-serif;border-top:3px solid transparent;min-width:0}
+#fbt a.on{color:var(--pri);border-top-color:var(--acc)}html.dark #fbt a.on{color:var(--head)}
+#fbt .tic{position:relative;line-height:0;font-size:22px}#fbt .tl2{white-space:nowrap}
+body.gate #fbt{display:none}#bell{display:none}
+@media(max-width:759px){#fbt{position:fixed;bottom:0;inset-inline:0;padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -2px 10px #0002}body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}.fab{bottom:78px}}
+@media(min-width:760px){#fbt{position:sticky;top:58px;justify-content:center;gap:6px;padding:0 16px}#fbt a{flex:0 1 150px;flex-direction:row;justify-content:center;gap:8px;font-size:14px;border-top:0;border-bottom:3px solid transparent;padding:10px 6px}#fbt a.on{border-bottom-color:var(--acc)}}
+.fbh{font-size:26px;margin:0 0 14px}
+.cmp,.pcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:16px}
+.cmr{display:flex;align-items:center;gap:10px}
+.cmi{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:10px 16px;color:var(--mut);font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmq{display:flex;justify-content:space-around;border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+.cmq a{display:flex;align-items:center;gap:6px;color:var(--mut);font:700 14px Cairo,sans-serif;padding:4px 10px;border-radius:8px}.cmq a:hover{background:var(--line);color:var(--pri)}
+.pcard{display:flex;align-items:center;gap:12px;font-weight:700}
+.av.big{width:84px;height:84px;font-size:34px;border:4px solid var(--card);overflow:hidden}.pcard .av.big{width:56px;height:56px;font-size:24px;border:0}
+.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tl{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;color:var(--ink);font:inherit;text-align:start;cursor:pointer}.tl:hover{border-color:var(--grn)}
+.tl b{font:700 15px Cairo,sans-serif}
+.ti{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--pri);color:#fff;font-size:20px}
+.bd2{position:absolute;top:10px;inset-inline-end:10px;background:#d93025;color:#fff;border-radius:9px;min-width:20px;padding:0 6px;font:700 11px/20px Cairo,sans-serif;text-align:center;font-style:normal}
+.fbl{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.nr{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.nr:hover{border-color:var(--grn)}
+.nr.new{background:color-mix(in srgb,var(--acc) 14%,var(--card));border-color:var(--acc)}
+.ni{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--pri);color:#fff;font-size:20px;flex:none}.nt{font-weight:600}
+.seg{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px;margin-bottom:14px}
+.seg a{flex:1;text-align:center;padding:8px 10px;border-radius:999px;font:700 14px Cairo,sans-serif;color:var(--mut)}.seg a.on{background:var(--pri);color:#fff}
+#ch a.ob{justify-content:flex-start;text-align:start;margin-bottom:6px}#ch a.ob[href="#messages"]{display:none}#ch h1{font-size:22px}
+.mgm{max-width:82%;border-radius:18px;padding:8px 14px;margin:6px 0;background:var(--card);border:1px solid var(--line)}
+.mgm:not(.me){margin-inline:auto 0}.mgm.me{margin-inline:0 auto;background:var(--pri);border-color:var(--pri);color:#fff}
+.mgm.me small,.mgm.me .mu{color:#fffa}.mgm p{margin:0}
+.cov{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:18px}
+.cvb{height:130px;background:linear-gradient(135deg,var(--pri),var(--acc))}
+.cvi{display:flex;align-items:flex-end;gap:14px;padding:0 16px;margin-top:-42px}
+.cvi h1{font-size:22px;line-height:1.3;margin:0}.cvi small{color:var(--mut)}.cov .who.cvi{padding-bottom:12px;margin-bottom:0}
+.cva{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px 14px}
+#fr .pfc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+#fr .pfc .btn{margin:0}#fr .pfc .btn:first-of-type{margin-inline-start:auto}
 </style>
 </head>
 <body>
@@ -642,6 +681,55 @@ async function sync(){
  catch(e){if(!LOADED){DATA=SAMPLE;LOADED=1;paint("تعذر الاتصال بالشيت، تُعرض بيانات تجريبية.")}else setOff(true)}}
 async function refresh(){if(!API_URL||document.hidden||location.hash==="#submit")return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;
  try{const j=await fetch(API_URL+"?type=ver"+TQ()).then(r=>r.json());if(j.v&&j.v!==SIG){KEEP=1;await sync();KEEP=0}}catch(e){KEEP=0}}
+/* ===== v4: واجهة شبيهة بفيسبوك ===== */
+Object.assign(IC,{msg:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',bm:'<path d="M6 3h12v18l-6-4-6 4z"/>',send:'<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>',box:'<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8M10 12h4"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',out:'<path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/>',moon:'<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'});
+const FBC={f:0,m:0};let FBT=0;
+function fbTabs(){let e=$("#fbt");if(!e){e=document.createElement("nav");e.id="fbt";e.setAttribute("aria-label","التنقل الرئيسي");const t=document.querySelector(".top");t?t.after(e):document.body.appendChild(e)}
+ if(!USER){e.hidden=true;return}e.hidden=false;
+ const h=location.hash.slice(1)||"home",on={friends:h==="friends",chats:/^(chats|chat-.*|messages)$/.test(h),notifications:/^(notifications|n-.*)$/.test(h),services:/^(services|profile|saved|submit|archive|u-.*)$/.test(h)};
+ on.home=!(on.friends||on.chats||on.notifications||on.services);
+ const t=(k,href,i,l,n)=>`<a href="${href}" class="${on[k]?"on":""}" aria-label="${l}"><span class="tic">${ic(i)}${n?`<i class="bd">${n>9?"9+":n.toLocaleString("ar-EG")}</i>`:""}</span><span class="tl2">${l}</span></a>`,mem=!USER.adm;
+ e.innerHTML=t("home","#home","home","الرئيسية")+(mem?t("friends","#friends","users","الأصدقاء",FBC.f)+t("chats","#chats","msg","الرسائل",FBC.m):"")+t("notifications","#notifications","bell","الإشعارات",nUn())+t("services","#services","grid","القائمة")}
+async function fbCt(){if(!USER||USER.adm||!API_URL)return;const n=Date.now();if(n-FBT<15000)return;FBT=n;
+ try{const[a,b]=await Promise.all([frApi({op:"list"}),chApi({op:"list"})]);if(a&&a.incoming)FBC.f=a.incoming.length;if(b&&b.list)FBC.m=b.list.reduce((s,x)=>s+(+x.unread||0),0)}catch(e){}fbTabs()}
+{const o=nBadge;nBadge=function(){o();fbTabs()}}
+{const o=uBtn;uBtn=function(){o();FBT=0;fbTabs();fbCt()}}
+addEventListener("hashchange",()=>{fbTabs();fbCt()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)fbCt()});
+setInterval(fbCt,60000);setTimeout(()=>{fbTabs();fbCt()},400);
+/* الرئيسية: صندوق المشاركة */
+function fbCompose(){if(!USER||USER.adm)return"";const f=esc(String(USER.name||"").split(" ")[0]);
+ return`<div class="cmp"><div class="cmr"><span class="av">${avH(USER)}</span><a class="cmi" href="#submit">ماذا تريد أن تشارك مع أهل صراوة يا ${f}؟</a></div><div class="cmq"><a href="#submit">${ic("news")} خبر</a><a href="#submit">${ic("cal")} مناسبة</a><a href="#submit">${ic("send")} مشاركة</a></div></div>`}
+{const o=view.home;view.home=function(){return fbCompose()+o.apply(this,arguments)}}
+/* صفحة الخدمات / القائمة */
+view.services=()=>{if(!USER)return"";
+ const c=n=>n?`<i class="bd2">${(+n).toLocaleString("ar-EG")}</i>`:"",
+ T=(h,i,t,n)=>`<a class="tl" href="${h}"><span class="ti">${ic(i)}</span><b>${t}</b>${c(n)}</a>`,
+ B=(f,i,t)=>`<button class="tl" onclick="${f}"><span class="ti">${ic(i)}</span><b>${t}</b></button>`,mem=!USER.adm,
+ svc=["خدمات القرية","إعلانات مبوبة","مبادرات أهلية","أعمال خيرية","عزاء ووفاة","أفراح وزفاف","مواليد","تهنئة وتكريم","المغتربون","مسابقات"].map(n=>SEC.indexOf(n)).filter(i=>i>=0);
+ return`<h1 class="fbh">القائمة</h1>`+(mem?`<a class="pcard" href="#profile"><span class="av big">${avH(USER)}</span><span>${esc(USER.name)}<br><small class="mu">عرض ملفك الشخصي</small></span></a>`:"")+
+ `<h2 class="h">حسابي</h2><div class="tg">${mem?T("#profile","user","ملفي الشخصي")+T("#friends","users","الأصدقاء",FBC.f)+T("#chats","msg","رسائل الأعضاء",FBC.m)+T("#messages","mail","مراسلة الإدارة"):""}${T("#notifications","bell","الإشعارات",nUn())}${T("#saved","bm","المحفوظات",saved().length)}</div>`+
+ `<h2 class="h">الخدمات</h2><div class="tg">${T("#submit","send","أرسل مشاركتك")}${T("#archive","box","الأرشيف")}${svc.map(i=>T("#s-"+i,"news",esc(SEC[i]),by(i).length)).join("")}${T("#contact","info","تواصل معنا")}</div>`+
+ `<h2 class="h">كل الأقسام</h2><div class="chips">${SEC.map((s,i)=>by(i).length?`<a class="chip" href="#s-${i}">${esc(s)}</a>`:"").join("")}</div>`+
+ `<h2 class="h">الإعدادات</h2><div class="tg">${B("theme()","moon","الوضع الليلي")}${B("inst()","grid","تثبيت التطبيق")}${B("uOut()","out","تسجيل الخروج")}<a class="tl" href="privacy.html"><span class="ti">${ic("info")}</span><b>سياسة الخصوصية</b></a></div>`};
+{const o=crumbs;crumbs=function(h){o(h);const t={services:"القائمة",friends:"الأصدقاء",chats:"الرسائل",messages:"مراسلة الإدارة",profile:"ملفي الشخصي"}[h]||(h.startsWith("chat-")?"محادثة":h.startsWith("u-")?"ملف عضو":"");
+ if(t)$("#nav").innerHTML=`<div class="bc" role="navigation"><a href="#home">الرئيسية</a><span class="sep" aria-hidden="true">‹</span><span class="cur" aria-current="page">${t}</span></div>`}}
+/* الإشعارات */
+async function ntLoad(){if(location.hash!=="#notifications"||!USER||USER.adm)return;const j=await frApi({op:"notes"});if(location.hash!=="#notifications"||!j.list||$("#myn"))return;
+ const k=g=>/^friends/.test(g)?"users":/^(chat|messages)/.test(g)?"msg":/^a-/.test(g)?"news":"bell",d=document.createElement("div");d.id="myn";
+ d.innerHTML='<h2 class="h">إشعاراتي</h2><div class="fbl">'+(j.list.map(n=>`<a class="nr new" href="#${esc(n.go)}"><span class="ni">${ic(k(n.go))}</span><span class="nt">${esc(n.text)}</span></a>`).join("")||'<p class="mu">لا جديد.</p>')+'</div><h2 class="h">إشعارات المجلة</h2>';$("#app").prepend(d)}
+/* الرسائل: تبويب موحد */
+const fbSeg=a=>`<div class="seg"><a class="${a==="c"?"on":""}" href="#chats">محادثات الأعضاء</a><a class="${a==="m"?"on":""}" href="#messages">إدارة المجلة</a></div>`;
+{const o=chLoad;chLoad=async function(h){await o(h);const b=$("#ch");if(b&&USER&&!USER.adm&&h==="chats"&&!b.querySelector(".seg"))b.insertAdjacentHTML("afterbegin",fbSeg("c"))}}
+{const o=mgLoad;mgLoad=async function(){await o();const b=$("#mg");if(b&&USER&&!USER.adm&&!b.querySelector(".seg"))b.insertAdjacentHTML("afterbegin",fbSeg("m"))}}
+/* الملف الشخصي بغلاف */
+function fbCover(){const b=$("#pf");if(!b||!PF||b.querySelector(".cov"))return;const h=b.querySelector("h1"),w=b.querySelector(".who");if(h)h.remove();if(w)w.remove();
+ b.insertAdjacentHTML("afterbegin",`<div class="cov"><div class="cvb"></div><div class="cvi"><span class="av big">${avH(PF)}</span><div><h1>${esc(PF.name)}</h1><small>${RLN[USER.role]||"عضو"} · ${(+PF.cn||0).toLocaleString("ar-EG")} تعليق</small></div></div><div class="cva"><a class="btn g" href="#friends">الأصدقاء</a><a class="btn" href="#chats">الرسائل</a><a class="btn o" href="#messages">مراسلة الإدارة</a></div></div>`)}
+{const o=pfDraw;pfDraw=function(){o();fbCover()}}
+{const o=puLoad;puLoad=async function(c){await o(c);const b=$("#pu"),w=b&&b.querySelector(".who");if(!w||b.querySelector(".cov"))return;
+ const v=document.createElement("div");v.className="cov";const bar=document.createElement("div");bar.className="cvb";w.replaceWith(v);v.append(bar,w);w.classList.add("cvi");const a=w.querySelector(".av");if(a)a.classList.add("big");
+ const p=b.querySelector("p");if(p){p.className="cva";v.append(p)}}}
+
 addEventListener("hashchange",()=>{dr(0);route()});
 pi();uInit();{const c=ls("cache");if(c&&c.length){DATA=c;LOADED=1}}applyCfg(ls("cfg")||{});sync();rxAll();nInit();offUI();if(OFF)setTimeout(()=>tst("لا يوجد اتصال، يتم عرض آخر محتوى محفوظ",4500),700);
 setInterval(refresh,60000);addEventListener("online",refresh);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
