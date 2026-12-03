@@ -178,13 +178,13 @@ footer .fc a{margin:0;color:var(--mut);font-weight:500}footer .fc a:hover{color:
 .who{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-weight:700}
 .mgm{border:1px solid #8885;border-radius:10px;padding:8px 12px;margin:8px 0;margin-inline-end:32px;overflow-wrap:anywhere}.mgm.me{margin-inline:32px 0;background:#8881}.mgm p{margin:4px 0;white-space:pre-wrap}.inp,textarea,input:not([type=checkbox]):not([type=radio]),select{border-radius:14px!important}.shc,.dw,.toast,.am,.am button,.mnd,.mgm,.pfx,.note{border-radius:18px!important}.cmw{max-height:80vh;overflow:auto}.cmh{display:flex;justify-content:space-between;align-items:center}.am[open]{position:relative}.am[open]>button{background:var(--bg,#fff);border:1px solid #8885;text-align:start}.mnd{border:1px solid #8886;border-radius:10px;background:var(--bg,#fff);margin:4px 0;max-height:220px;overflow:auto}.mni{display:block;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid #8883;padding:10px;font:inherit;color:inherit;cursor:pointer}.rxw{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:6px 0}.th{display:flex;gap:8px;align-items:start}.th h1{flex:1}.am summary{list-style:none;cursor:pointer;font-size:26px;padding:0 12px}.am button{display:block;width:100%;padding:10px}.pfd{display:grid;grid-template-columns:auto 1fr;gap:8px 16px}.pfd dd{margin:0;overflow-wrap:anywhere}.pfg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pfs{text-align:center;padding:12px 4px;border:1px solid #8885;border-radius:10px}.pfs b{display:block;font-size:24px}.pfc{border-bottom:1px solid #8884;padding:8px 0;overflow-wrap:anywhere}.pfx{margin-top:32px;padding:16px;border:2px solid #b42318;border-radius:10px}.pfx h2{margin-top:0}.pfb{background:#b42318;color:#fff}body.gate #mn,body.gate #sb,body.gate .hs,body.gate #bell,body.gate #ub,body.gate .ticker,body.gate nav,body.gate #dw,body.gate #ov,body.gate footer,body.gate .fab{display:none!important}
 /* ===== v4: واجهة شبيهة بفيسبوك (نفس الألوان) ===== */
-#fbt{display:flex;background:var(--card);border-top:1px solid var(--line);z-index:35}
+#fbt{display:flex;max-height:72px;background:var(--card);border-top:1px solid var(--line);z-index:35}
 #fbt[hidden]{display:none}
 #fbt a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px 6px;color:var(--mut);font:700 11px Cairo,sans-serif;border-top:3px solid transparent;min-width:0}
 #fbt a.on{color:var(--pri);border-top-color:var(--acc)}html.dark #fbt a.on{color:var(--head)}
 #fbt .tic{position:relative;line-height:0;font-size:22px}#fbt .tl2{white-space:nowrap}
 body.gate #fbt{display:none}#bell{display:none}
-@media(max-width:759px){#fbt{position:fixed;bottom:0;inset-inline:0;padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -2px 10px #0002}body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}.fab{bottom:78px}}
+@media(max-width:759px){#fbt{position:fixed;top:auto;bottom:0;inset-inline:0;padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -2px 10px #0002}body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}.fab{bottom:78px}}
 @media(min-width:760px){#fbt{position:sticky;top:58px;justify-content:center;gap:6px;padding:0 16px}#fbt a{flex:0 1 150px;flex-direction:row;justify-content:center;gap:8px;font-size:14px;border-top:0;border-bottom:3px solid transparent;padding:10px 6px}#fbt a.on{border-bottom-color:var(--acc)}}
 .fbh{font-size:26px;margin:0 0 14px}
 .cmp,.pcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:16px}
@@ -195,8 +195,8 @@ body.gate #fbt{display:none}#bell{display:none}
 .pcard{display:flex;align-items:center;gap:12px;font-weight:700}
 .av.big{width:84px;height:84px;font-size:34px;border:4px solid var(--card);overflow:hidden}.pcard .av.big{width:56px;height:56px;font-size:24px;border:0}
 .tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.tl{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;color:var(--ink);font:inherit;text-align:start;cursor:pointer}.tl:hover{border-color:var(--grn)}
-.tl b{font:700 15px Cairo,sans-serif}
+.tle{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;color:var(--ink);font:inherit;text-align:start;cursor:pointer}.tle:hover{border-color:var(--grn)}
+.tle b{font:700 15px Cairo,sans-serif}
 .ti{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--pri);color:#fff;font-size:20px}
 .bd2{position:absolute;top:10px;inset-inline-end:10px;background:#d93025;color:#fff;border-radius:9px;min-width:20px;padding:0 6px;font:700 11px/20px Cairo,sans-serif;text-align:center;font-style:normal}
 .fbl{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
@@ -545,7 +545,7 @@ function drawer(){const h="#"+(location.hash.slice(1)||"home"),n=nUn(),sv=saved(
  $("#dl").innerHTML=ln("#home","الرئيسية")+ln("#notifications","الإشعارات",c(n))+ln("#saved","المحفوظات",c(sv))+ln("#archive","الأرشيف")+ln("#submit","أرسل مشاركتك")+`<button class="dl" style="width:100%;border:0;background:none;cursor:pointer;text-align:start" onclick="dr(0);ua()"><span>${USER?"حسابي: "+esc(USER.name):"تسجيل الدخول"}</span></button>`+`<div class="dsh">الأقسام</div>`+SEC.map((s,i)=>{const k=by(i).length;return k?ln("#s-"+i,secI(i)+" "+esc(s),c(k)):""}).join("")}
 /* ===== الفوتر ===== */
 function foot(){const P=(h,x)=>`<a href="#${h}">${esc(PAGES[h]?PAGES[h][0]:x)}</a>`;
- $("#ft").innerHTML=`<div class="wrap fg"><div class="fc fbr"><b>${esc(CFG.name)}</b><p>تشارككم لحظاتكم دائماً. أخبار القرية ومناسباتها وشخصياتها في مكان واحد.</p><div class="soc">${soc(0)}</div></div><div class="fc"><h4>الأقسام</h4>${MAIN.map(i=>`<a href="#s-${i}">${secI(i)} ${SEC[i]}</a>`).join("")}<a href="#archive">الأرشيف</a></div><div class="fc"><h4>عن المجلة</h4>${P("about","من نحن")}${P("editorial","هيئة التحرير")}${P("ads","أعلن معنا")}<a href="privacy.html">سياسة الخصوصية</a></div><div class="fc"><h4>تواصل معنا</h4>${P("contact","تواصل معنا")}<a href="#submit">أرسل مشاركتك</a><a href="#notifications">الإشعارات</a></div></div><div class="wrap fcp">© ${new Date().getFullYear()} ${esc(CFG.name)}. جميع الحقوق محفوظة.</div>`}
+ $("#ft").innerHTML=`<div class="wrap fg"><div class="fc fbr"><b>${esc(CFG.name)}</b><p>تشارككم لحظاتكم دائماً. أخبار القرية ومناسباتها وشخصياتها في مكان واحد.</p><div class="soc">${soc(0)}</div></div><div class="fc"><h4>الأقسام</h4>${MAIN.map(i=>`<a href="#s-${i}">${secI(i)} ${SEC[i]}</a>`).join("")}<a href="#archive">الأرشيف</a></div><div class="fc"><h4>عن المجلة</h4>${P("about","من نحن")}${P("editorial","هيئة التحرير")}${P("ads","أعلن معنا")}<a href="privacy.html">سياسة الخصوصية</a></div><div class="fc"><h4>تواصل معنا</h4>${P("contact","تواصل معنا")}<a href="#submit">أرسل مشاركتك</a><a href="#notifications">الإشعارات</a></div></div><div class="wrap fcp">© ${new Date().getFullYear()} ${esc(CFG.name)}. جميع الحقوق محفوظة. <span dir="ltr">· v4.2</span></div>`}
 /* ===== الأعضاء وتسجيل الدخول ===== */
 Object.assign(IC,{user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'});
 let USER=ls("sr_u");if(USER&&USER.adm){USER=null;try{localStorage.removeItem("sr_u");localStorage.removeItem("sr_tok")}catch(e){}}
@@ -684,7 +684,7 @@ async function refresh(){if(!API_URL||document.hidden||location.hash==="#submit"
 /* ===== v4: واجهة شبيهة بفيسبوك ===== */
 Object.assign(IC,{msg:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',bm:'<path d="M6 3h12v18l-6-4-6 4z"/>',send:'<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>',box:'<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8M10 12h4"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',out:'<path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/>',moon:'<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'});
 const FBC={f:0,m:0};let FBT=0;
-function fbTabs(){let e=$("#fbt");if(!e){e=document.createElement("nav");e.id="fbt";e.setAttribute("aria-label","التنقل الرئيسي");const t=document.querySelector(".top");t?t.after(e):document.body.appendChild(e)}
+function fbTabs(){let e=$("#fbt");if(!e){e=document.createElement("div");e.id="fbt";e.setAttribute("role","navigation");e.setAttribute("aria-label","التنقل الرئيسي");const t=document.querySelector(".top");t?t.after(e):document.body.appendChild(e)}
  if(!USER){e.hidden=true;return}e.hidden=false;
  const h=location.hash.slice(1)||"home",on={friends:h==="friends",chats:/^(chats|chat-.*|messages)$/.test(h),notifications:/^(notifications|n-.*)$/.test(h),services:/^(services|profile|saved|submit|archive|u-.*)$/.test(h)};
  on.home=!(on.friends||on.chats||on.notifications||on.services);
@@ -704,14 +704,14 @@ function fbCompose(){if(!USER||USER.adm)return"";const f=esc(String(USER.name||"
 /* صفحة الخدمات / القائمة */
 view.services=()=>{if(!USER)return"";
  const c=n=>n?`<i class="bd2">${(+n).toLocaleString("ar-EG")}</i>`:"",
- T=(h,i,t,n)=>`<a class="tl" href="${h}"><span class="ti">${ic(i)}</span><b>${t}</b>${c(n)}</a>`,
- B=(f,i,t)=>`<button class="tl" onclick="${f}"><span class="ti">${ic(i)}</span><b>${t}</b></button>`,mem=!USER.adm,
+ T=(h,i,t,n)=>`<a class="tle" href="${h}"><span class="ti">${ic(i)}</span><b>${t}</b>${c(n)}</a>`,
+ B=(f,i,t)=>`<button class="tle" onclick="${f}"><span class="ti">${ic(i)}</span><b>${t}</b></button>`,mem=!USER.adm,
  svc=["خدمات القرية","إعلانات مبوبة","مبادرات أهلية","أعمال خيرية","عزاء ووفاة","أفراح وزفاف","مواليد","تهنئة وتكريم","المغتربون","مسابقات"].map(n=>SEC.indexOf(n)).filter(i=>i>=0);
  return`<h1 class="fbh">القائمة</h1>`+(mem?`<a class="pcard" href="#profile"><span class="av big">${avH(USER)}</span><span>${esc(USER.name)}<br><small class="mu">عرض ملفك الشخصي</small></span></a>`:"")+
  `<h2 class="h">حسابي</h2><div class="tg">${mem?T("#profile","user","ملفي الشخصي")+T("#friends","users","الأصدقاء",FBC.f)+T("#chats","msg","رسائل الأعضاء",FBC.m)+T("#messages","mail","مراسلة الإدارة"):""}${T("#notifications","bell","الإشعارات",nUn())}${T("#saved","bm","المحفوظات",saved().length)}</div>`+
  `<h2 class="h">الخدمات</h2><div class="tg">${T("#submit","send","أرسل مشاركتك")}${T("#archive","box","الأرشيف")}${svc.map(i=>T("#s-"+i,"news",esc(SEC[i]),by(i).length)).join("")}${T("#contact","info","تواصل معنا")}</div>`+
  `<h2 class="h">كل الأقسام</h2><div class="chips">${SEC.map((s,i)=>by(i).length?`<a class="chip" href="#s-${i}">${esc(s)}</a>`:"").join("")}</div>`+
- `<h2 class="h">الإعدادات</h2><div class="tg">${B("theme()","moon","الوضع الليلي")}${B("inst()","grid","تثبيت التطبيق")}${B("uOut()","out","تسجيل الخروج")}<a class="tl" href="privacy.html"><span class="ti">${ic("info")}</span><b>سياسة الخصوصية</b></a></div>`};
+ `<h2 class="h">الإعدادات</h2><div class="tg">${B("theme()","moon","الوضع الليلي")}${B("inst()","grid","تثبيت التطبيق")}${B("uOut()","out","تسجيل الخروج")}<a class="tle" href="privacy.html"><span class="ti">${ic("info")}</span><b>سياسة الخصوصية</b></a></div>`};
 {const o=crumbs;crumbs=function(h){o(h);const t={services:"القائمة",friends:"الأصدقاء",chats:"الرسائل",messages:"مراسلة الإدارة",profile:"ملفي الشخصي"}[h]||(h.startsWith("chat-")?"محادثة":h.startsWith("u-")?"ملف عضو":"");
  if(t)$("#nav").innerHTML=`<div class="bc" role="navigation"><a href="#home">الرئيسية</a><span class="sep" aria-hidden="true">‹</span><span class="cur" aria-current="page">${t}</span></div>`}}
 /* الإشعارات */
