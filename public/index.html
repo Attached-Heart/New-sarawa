@@ -231,6 +231,30 @@ body.chp{background:color-mix(in srgb,var(--cm,var(--pri)) 7%,var(--bg))}body.ch
 .cva{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px 14px}
 #fr .pfc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 #fr .pfc .btn{margin:0}#fr .pfc .btn:first-of-type{margin-inline-start:auto}
+/* ===== الملف الشخصي v5: تبويبات، تعديل، خصوصية ===== */
+.pfh .cvi{margin-top:-48px}
+.pfav{position:relative;flex:none;line-height:0}.pfav .av.big{width:96px;height:96px;font-size:38px}
+.pfcam{position:absolute;bottom:2px;inset-inline-end:2px;width:32px;height:32px;border-radius:50%;border:2px solid var(--card);background:var(--pri);color:#fff;font-size:15px;line-height:1;cursor:pointer;padding:0;display:grid;place-items:center}
+.pfbio{padding:2px 16px 4px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8}
+.pft{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.pft::-webkit-scrollbar{display:none}
+.pft button{flex:none;background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:7px 16px;font:700 14px Cairo,sans-serif;cursor:pointer}
+.pft button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.pcd{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 16px 14px;margin-bottom:14px}
+.pcd h2{font-size:17px;margin:12px 0 6px}
+.pfd dt{color:var(--mut);font-size:14px}.pfd a{color:var(--pri);text-decoration:underline}
+.pfr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.pfr select{width:auto;min-width:130px;margin:0;padding:8px 10px}
+.fld label{display:block;font-weight:700;font-size:14px;margin-top:8px}.fld .inp{margin:4px 0 4px}.fld small{display:block;margin-bottom:6px}
+.mdl img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.mdl .mds{inset-inline-end:auto;inset-inline-start:12px;width:auto;border-radius:20px;padding:0 16px;font:700 14px Cairo,sans-serif}
+.mdw img,.art figure img,.rich img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:zoom-in}
+.mdb{position:fixed;inset:0;z-index:119}.mdm{position:fixed;inset-inline:0;bottom:0;z-index:120;display:flex;flex-direction:column;gap:8px;background:var(--card);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 24px #0005}.mdm .btn{justify-content:center;margin:0}
+/* ===== صفحة الإشعارات ===== */
+.nth{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.nth h1{margin:0}
+.nta{display:flex;gap:6px;flex-wrap:wrap}.nta .btn{margin:0;min-height:36px;padding:6px 12px;font-size:13px}
+.nbn{position:relative;display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-inline-start:4px solid var(--acc);border-radius:14px;padding:12px 14px;padding-inline-end:44px;margin-bottom:14px}
+.nbn .ni{width:38px;height:38px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;flex:none}.nbn .ni svg.i{width:20px;height:20px}
+.nbn p{margin:2px 0 8px;color:var(--mut);font-size:14px}.nbn .btn{margin:0}.nbx{position:absolute;top:6px;inset-inline-end:6px}
+.ntg{margin:18px 0 8px;font-size:15px;color:var(--mut)}.nt:not(.un){opacity:.85}.nt small{color:var(--mut)}
 </style>
 </head>
 <body>
@@ -508,8 +532,10 @@ view.anotice=id=>{const f=ADML.find(n=>String(n.id)===String(id)),x=NT.find(n=>n
  body=esc(x.b||"").split(/\n+/).filter(Boolean).map(p=>`<p>${p.replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')}</p>`).join("");
  return`<article class="art"><div class="tools"><button class="ib" onclick="history.length>1?history.back():location.hash='notifications'">رجوع</button></div><span class="tag">من الإدارة</span><h1>${esc(x.t)}</h1><div class="meta"><span>${tm(x.d)}</span></div><div class="rich">${body||'<p class="mu">لا يوجد نص إضافي.</p>'}</div>${lk?`<p><a class="btn g" href="${esc(lk)}"${ex?' target="_blank" rel="noopener"':""}>${lb}</a></p>`:""}</article>`};
 const safeL=l=>/^https?:\/\//i.test(l||"")||/^#[\w-]+$/.test(l||"")?l:"";
-function ntItem(x){const lk=x.go?"#"+x.go:x.adm?"#n-"+String(x.id).slice(1):"#a-"+x.id;
- return`<a class="item nt${x.r?"":" un"}" href="${esc(lk)}" onclick="nRead('${esc(x.id||"")}')"><span class="ni">${ic("bell")}</span><div><h3>${esc(x.t)}</h3>${x.b?`<p class="mu" style="margin:2px 0;font-size:14px">${esc(x.b)}</p>`:""}${x.d?`<small>${tm(x.d)}</small>`:""}</div></a>`}
+function ntItem(x){const g=String(x.go||""),lk=x.go?"#"+x.go:x.adm?"#n-"+String(x.id).slice(1):"#a-"+x.id,
+ I=x.m?(g==="friends"?"users":g==="messages"?"mail":"msg"):x.adm?"bell":"news",sub=[x.s,x.d?tm(x.d):""].filter(Boolean).join(" · "),
+ oc=x.m?"nmRead(this.dataset.k)":`nRead('${esc(x.id||"")}')`;
+ return`<a class="item nt${x.r?"":" un"}${x.adm?" adm":""}" href="${esc(lk)}" data-k="${esc(x.k||"")}" onclick="${oc}"><span class="ni">${ic(I)}</span><div><h3>${esc(x.t)}</h3>${x.b?`<p class="mu" style="margin:2px 0;font-size:14px">${esc(x.b)}</p>`:""}${sub?`<small>${x.s&&!x.d?esc(x.s):sub}</small>`:""}</div></a>`}
 async function nAdm(){if(!API_URL||OFF)return;try{const L=await fetch(API_URL+"?type=notifs").then(r=>r.json());if(!Array.isArray(L))return;
  ADML=L;ls("nl",L);
  const sn=ls("nas"),first=!sn,seen=new Set((sn||[]).map(String)),fresh=L.filter(x=>!seen.has(String(x.id)));if(!first&&!fresh.length)return;
@@ -525,23 +551,26 @@ function nCheck(){if(!DATA.length)return;const sn=ls("ns");
  if(!sn){ls("ns",DATA.map(a=>String(a.id)));swSeen();return}   /* أول زيارة: لا نُغرق المستخدم بأخبار قديمة */
  const seen=new Set(sn.map(String)),nw=DATA.filter(a=>!seen.has(String(a.id)));if(!nw.length)return;
  ls("ns",[...seen,...nw.map(a=>String(a.id))].slice(-3000));swSeen();
- const fl=ls("nsec")||[],ok=nw.filter(a=>flag(a.breaking)||!fl.length||fl.includes(norm(a.section)));if(!ok.length)return;
+ const ok=nw;if(!ok.length)return;
  NT=[...ok.map(a=>({id:a.id,t:a.title,s:a.section,i:a.img||"",d:a.date,r:0})),...NT].slice(0,60);nSave();
  const one=ok.length===1,msg=one?ok[0].title:ok.length.toLocaleString("ar-EG")+" أخبار جديدة";
  if(document.hidden&&"Notification"in window&&Notification.permission==="granted"&&ls("non")!==0)nShow(one?{id:ok[0].id,title:ok[0].title,section:ok[0].section,url:"#a-"+ok[0].id}:{id:"multi",title:"مناسبات صراوة",section:msg,url:"#notifications"});
  else ntoast(one?"#a-"+ok[0].id:"#notifications",msg)}
-async function nOn(){if(!("Notification"in window)){tst("المتصفح لا يدعم الإشعارات");return}let p;try{p=await Notification.requestPermission()}catch(e){p="denied"}ls("non",p==="granted"?1:0);if(p==="granted"){regPS();swSeen();tst("تم تفعيل الإشعارات")}rr()}
-function nOff(){ls("non",0);rr()}
-function nSec(i){let f=ls("nsec")||[];if(i<0)f=[];else{const k=norm(SEC[i]);f=f.includes(k)?f.filter(x=>x!==k):[...f,k]}ls("nsec",f);rr()}
+const nSup=()=>"Notification"in window,nPm=()=>nSup()?Notification.permission:"",nIsOn=()=>nPm()==="granted"&&ls("non")!==0;
+async function nOn(){if(!nSup()){tst("المتصفح لا يدعم الإشعارات. على آيفون أضف التطبيق للشاشة الرئيسية ثم افتحه من هناك",5000);return}let p;try{p=await Notification.requestPermission()}catch(e){p="denied"}ls("non",p==="granted"?1:0);if(p==="granted"){lrm("nhide");regPS();swSeen();tst("تم تفعيل إشعارات المتصفح")}else if(p==="denied")tst("الإشعارات محظورة، اسمح بها من إعدادات الموقع في المتصفح",5000);rr()}
+function nOff(){ls("non",0);tst("تم إيقاف إشعارات المتصفح");rr()}
+const nTog=()=>nIsOn()?nOff():nOn();
+function nHide(){ls("nhide",1);rr()}
+function nmRead(k){if(!k||NMR[k])return;NMR[k]=1;const K=Object.keys(NMR);if(K.length>1000)K.slice(0,K.length-1000).forEach(x=>delete NMR[x]);ls("nmr",NMR);nBadge()}
 function nRead(id){const x=NT.find(n=>String(n.id)===String(id));if(x&&!x.r){x.r=1;nSave()}}
 function nAll(){NT.forEach(x=>x.r=1);NMN.forEach(n=>NMR[n.k]=1);ls("nmr",NMR);nSave();rr()}
-function nClr(){NT=[];NMN.forEach(n=>NMR[n.k]=1);ls("nmr",NMR);nSave();rr()}
-view.notifications=()=>{setTimeout(ntLoad);const sup="Notification"in window,pm=sup?Notification.permission:"",on=pm==="granted"&&ls("non")!==0,fl=ls("nsec")||[];
- const st=!sup?`<div class="note">متصفحك لا يدعم إشعارات الويب. على آيفون: أضف التطبيق إلى الشاشة الرئيسية ثم افتحه من هناك لتفعيل الإشعارات.</div>`:pm==="denied"?`<div class="note er">الإشعارات محظورة. اسمح بها من إعدادات الموقع في المتصفح ثم أعد المحاولة.</div>`:on?`<div class="note ok">إشعارات المتصفح مفعّلة. <button class="btn o" onclick="nOff()">إيقاف</button></div>`:`<div class="note"><b>لا يفوتك خبر</b><br>فعّل الإشعارات لتصلك الأخبار الجديدة فور نشرها.<br><button class="btn g" onclick="nOn()">تفعيل الإشعارات</button></div>`;
- const ch=`<button class="chip${fl.length?"":" on"}" onclick="nSec(-1)">كل الأقسام</button>`+[0,1,2,3,5,6,7,8,18,22,26,32].map(i=>`<button class="chip${fl.includes(norm(SEC[i]))?" on":""}" onclick="nSec(${i})">${secI(i)} ${SEC[i]}</button>`).join("");
- const L=`<div class="nl" id="nl">${NT.map(ntItem).join("")}</div>${NT.length?"":'<div class="note nle">لا توجد إشعارات بعد. ستظهر هنا الأخبار الجديدة فور نشرها.</div>'}${NT.length?`<div class="bar"><button class="btn o" onclick="nAll()">تعليم الكل كمقروء</button><button class="btn o" onclick="nClr()">مسح الكل</button></div>`:""}`;
- return`<h1>الإشعارات</h1><div style="height:12px"></div>${L}<h2 class="h">إعدادات الإشعارات</h2>${st}<h2 class="h">الأقسام التي أتابعها</h2><div class="chips">${ch}</div><p class="mu" style="font-size:13px">الأخبار العاجلة تصلك دائماً بغض النظر عن الأقسام.</p>`};
-function nInit(){addEventListener("scroll",()=>{const u=$("#up");if(u)u.hidden=scrollY<700},{passive:true});
+function nClr(){if(!confirm("مسح كل الإشعارات؟"))return;NT=[];NMN.forEach(n=>NMR[n.k]=1);ls("nmr",NMR);nSave();rr()}
+view.notifications=()=>{setTimeout(ntLoad);const sup=nSup(),pm=nPm(),on=nIsOn(),hid=ls("nhide")===1,can=sup&&pm!=="denied";
+ const ban=on||hid?"":`<div class="nbn" role="region" aria-label="تشغيل الإشعارات"><span class="ni">${ic("bell")}</span><div><b>${can?"لا يفوتك خبر":"الإشعارات غير متاحة"}</b><p>${!sup?"متصفحك لا يدعم إشعارات الويب. على آيفون: أضف التطبيق إلى الشاشة الرئيسية ثم افتحه من هناك.":pm==="denied"?"الإشعارات محظورة. اسمح بها من إعدادات الموقع في المتصفح ثم أعد المحاولة.":"فعّل إشعارات المتصفح لتصلك الأخبار الجديدة فور نشرها."}</p>${can?'<button class="btn g" onclick="nOn()">تشغيل الإشعارات</button>':""}</div><button class="ib nbx" onclick="nHide()" aria-label="إخفاء">✕</button></div>`;
+ const items=[...NMN.map(n=>({m:1,k:n.k,t:n.text,go:n.go,r:!!NMR[n.k]})),...NT.map(x=>({...x,r:!!x.r}))],U=items.filter(x=>!x.r),R=items.filter(x=>x.r),
+ grp=(t,a)=>a.length?`<h2 class="h ntg">${t}</h2><div class="nl">${a.map(ntItem).join("")}</div>`:"";
+ return`<div class="nth"><h1>الإشعارات</h1>${items.length?`<div class="nta"><button class="btn o" onclick="nAll()"${U.length?"":" disabled"}>تعليم الكل كمقروء</button><button class="btn o" onclick="nClr()">مسح الكل</button></div>`:""}</div>${ban}`+(items.length?grp("جديد ("+U.length.toLocaleString("ar-EG")+")",U)+grp("سابقًا",R):'<div class="note nle">لا توجد إشعارات بعد. ستظهر هنا الأخبار الجديدة فور نشرها.</div>')};
+function nInit(){lrm("nsec");addEventListener("scroll",()=>{const u=$("#up");if(u)u.hidden=scrollY<700},{passive:true});
  document.addEventListener("pointerdown",e=>{const p=$("#pk");if(p&&!p.parentNode.contains(e.target))p.classList.remove("open")});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"){shx();dr(0)}});setInterval(rxAll,3e5);nAdm();setInterval(nAdm,6e4);addEventListener("online",nAdm);document.addEventListener("visibilitychange",()=>{if(!document.hidden)nAdm()});
  if("Notification"in window&&Notification.permission==="granted"&&ls("non")!==0)regPS();swSeen()}
@@ -598,7 +627,7 @@ const frApi=d=>chApi({action:"friends",...d});
 let MNL=[];
 async function puLoad(code){const b=$("#pu");if(!USER||USER.adm){b.innerHTML='<button class="btn g" onclick="ul()">سجّل الدخول لعرض الملف</button>';return}b.innerHTML=WAIT;const j=await frApi({op:"who",code});if($("#pu")!==b)return;if(j.error){b.textContent=j.error;return}
 const u=j.u,R={none:["add","إضافة صديق"],sent:["remove","إلغاء الطلب"],incoming:["accept","قبول الطلب"],friend:["remove","إزالة من الأصدقاء"]}[j.rel];
-b.innerHTML=`<div class="who"><span class="av">${avH(u)}</span><span><b>${esc(u.name)}</b><br><small class="mu">${["منضم منذ "+esc(String(u.joined||"").slice(0,10)),u.cn!=null?(+u.cn)+" تعليق":"",u.last?"آخر ظهور: "+esc(seenT(u.last)):""].filter(Boolean).join("، ")}</small></span></div>`+(j.me?'<p><a href="#profile">ملفي الشخصي</a></p>':`<p>${j.can||j.rel!=="none"?`<button class="btn g" onclick="puDo('${R[0]}','${esc(u.id)}','${esc(code)}')">${R[1]}</button> `:""}${j.can?`<a class="btn" href="#chat-${esc(u.id)}">مراسلة</a>`:'<small class="mu">الإضافة والمراسلة تتطلبان تفعيل الطرفين للمراسلة.</small>'}</p>`)}
+b.innerHTML=`<div class="who"><span class="av">${avH(u)}</span><span><b>${esc(u.name)}</b><br><small class="mu">${["منضم منذ "+esc(String(u.joined||"").slice(0,10)),u.cn!=null?(+u.cn)+" تعليق":"",u.last?"آخر ظهور: "+esc(seenT(u.last)):""].filter(Boolean).join("، ")}</small></span></div>`+(u.bio?`<div class="pfbio">${esc(u.bio)}</div>`:"")+puInfo(u)+(j.me?'<p><a href="#profile">ملفي الشخصي</a></p>':`<p>${j.can||j.rel!=="none"?`<button class="btn g" onclick="puDo('${R[0]}','${esc(u.id)}','${esc(code)}')">${R[1]}</button> `:""}${j.can?`<a class="btn" href="#chat-${esc(u.id)}">مراسلة</a>`:'<small class="mu">الإضافة والمراسلة تتطلبان تفعيل الطرفين للمراسلة.</small>'}</p>`)}
 async function puDo(op,id,code){const j=await frApi({op,peer:id});tst(j.ok?"تم":j.error);if(j.ok)puLoad(code)}
 async function frLoad(){const b=$("#fr");if(!b)return;if(!USER||USER.adm){b.innerHTML='<button class="btn g" onclick="ul()">سجّل الدخول</button>';return}b.innerHTML=WAIT;const j=await frApi({op:"list"});if(j.error){b.textContent=j.error;return}
 const row=(u,a)=>`<div class="pfc"><span class="av">${avH(u)}</span> ${nm(u)} ${a.map(([op,n])=>`<button class="btn" onclick="frDo('${op}','${esc(u.id)}')">${n}</button>`).join(" ")}</div>`,sec=(t,L,a)=>`<h2 class="h">${t}</h2>`+(L.map(u=>row(u,a)).join("")||'<p class="mu">لا يوجد.</p>');
@@ -620,9 +649,7 @@ function mnDraw(d){d.innerHTML=MNS.map((u,i)=>`<button type="button" class="mni"
 function mnSel(i){const u=MNS[i],t=$("#ct"),p=t.selectionStart,b=t.value.slice(0,p).replace(/@[^\s@]*$/,"@"+u.name+" "),r=t.value.slice(p);t.value=b+r;t.setSelectionRange(b.length,b.length);t.focus();if(u.code)MNM.push({n:u.name,c:u.code});mnClose()}
 async function mnPick(){if(!USER||USER.adm){ul();return}const j=await frApi({op:"list"}),b=$("#mnp");if(!b)return;MNL=j.friends||[];b.innerHTML=j.error?esc(j.error):MNL.map((u,i)=>`<button type="button" class="btn" onclick="mnAdd(${i})"><span class="av">${avH(u)}</span> ${esc(u.name)}</button>`).join(" ")||'<a href="#friends">أضف أصدقاء أولاً</a>'}
 function mnAdd(i){const t=$("#ct");t.value+=(t.value?" ":"")+"@"+MNL[i].name+" ";t.focus();$("#mnp").innerHTML=""}
-async function ntLoad(){if(location.hash!=="#notifications"||!USER||USER.adm)return;FBT=0;await fbCt();if(location.hash!=="#notifications"||document.querySelector(".nmy"))return;
-const H=NMN.map(n=>ntItem({t:n.text,go:n.go,r:NMR[n.k]?1:0}).replace('class="item nt','class="item nt nmy')).join("");if(!H)return;
-const l=$("#nl");if(!l)return;const e=document.querySelector("#app .nle");if(e)e.remove();l.insertAdjacentHTML("afterbegin",H)}
+async function ntLoad(){if(location.hash!=="#notifications"||!USER||USER.adm)return;const sg=()=>NMN.map(n=>n.k+(NMR[n.k]?1:0)).join("|"),b=sg();FBT=0;await fbCt();if(location.hash==="#notifications"&&sg()!==b)rr()}
 /* ===== رسائل الأعضاء ===== */
 const nm=u=>u.code?`<a href="#u-${esc(u.code)}">${esc(u.name)}</a>`:esc(u.name);
 let CHD={},CHB=0,CHF=[];
@@ -736,7 +763,28 @@ async function mdUp(f,w){if(!USER||USER.adm)throw new Error("سجّل الدخو
  if(j.error==="expired"){uOut(1);throw new Error("انتهت الجلسة، سجّل الدخول")}if(j.error)throw new Error(j.error);return j}
 const mdOk=f=>{if(!/^(image|video)\//.test(f.type)){tst("نوع الملف غير مدعوم");return false}if(/^video\//.test(f.type)&&f.size>MVMAX){tst("الفيديو أكبر من 4 ميغابايت");return false}return true};
 function mdH(m){const L=(m.md||[]).filter(k=>/^[0-9a-f-]{36}\.(jpg|mp4|webm)$/.test(k));return L.length?`<div class="mdw">${L.map(k=>/\.jpg$/.test(k)?`<img src="/media/${k}" loading="lazy" alt="صورة" onclick="mdView(this.src)">`:`<video src="/media/${k}" controls preload="metadata" playsinline></video>`).join("")}</div>`:""}
-function mdView(s){const d=document.createElement("div");d.className="mdl";d.innerHTML=`<img src="${esc(s)}" alt=""><button aria-label="إغلاق">✕</button>`;d.onclick=()=>d.remove();document.body.appendChild(d)}
+let MDLO=null,MDT=0,MDS=0;
+const MDSEL=".mdl-i,.mdw img,.art figure img,.rich img";
+function mdView(s){if(MDLO||Date.now()-MDS<900)return;const d=document.createElement("div");d.className="mdl";d.innerHTML=`<img class="mdl-i" src="${esc(s)}" alt="" draggable="false"><button class="mdx" aria-label="إغلاق">✕</button><button class="mds" aria-label="حفظ الصورة">⬇ حفظ</button>`;
+ d.onclick=mdClose;d.querySelector(".mdx").onclick=e=>{e.stopPropagation();mdClose()};d.querySelector(".mds").onclick=e=>{e.stopPropagation();mdSave(s)};
+ MDLO=d;document.body.appendChild(d);try{history.pushState({mdl:1},"",location.href)}catch(e){}}
+/* زر الرجوع في الهاتف يغلق الصورة: فتحها تضيف خطوة في السجل */
+function mdClose(){if(!MDLO)return;mdMenuX();if(history.state&&history.state.mdl)history.back();else{MDLO.remove();MDLO=null}}
+addEventListener("popstate",()=>{if(MDLO){MDLO.remove();MDLO=null}mdMenuX()});
+addEventListener("keydown",e=>{if(e.key==="Escape")mdClose()});
+async function mdSave(s){try{const r=await fetch(s);if(!r.ok)throw 0;const b=await r.blob(),t=b.type||"image/jpeg",n="sarawa-"+Date.now()+"."+(t.split("/")[1]||"jpg").replace("jpeg","jpg").replace(/[^a-z0-9]/g,""),f=new File([b],n,{type:t});
+ if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}
+ const u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);tst("تم حفظ الصورة")}
+ catch(e){if(e&&e.name==="AbortError")return;window.open(s,"_blank");tst("افتح الصورة واحفظها من المتصفح",4000)}}
+/* الضغط المطوّل على أي صورة: بدل خيارات النسخ يظهر خيار الحفظ */
+const mdMenuX=()=>{const m=$("#mdm");if(m)m.remove()};
+function mdMenu(s){if(Date.now()-MDS<800)return;MDS=Date.now();mdMenuX();const b=document.createElement("div");b.id="mdm";b.innerHTML='<div class="mdb"></div><div class="mdm"><button class="btn g">حفظ الصورة</button><button class="btn o">إلغاء</button></div>';
+ const[k,c]=b.querySelectorAll("button");k.onclick=()=>{mdMenuX();mdSave(s)};c.onclick=mdMenuX;b.querySelector(".mdb").onclick=mdMenuX;document.body.appendChild(b)}
+document.addEventListener("contextmenu",e=>{const i=e.target.closest&&e.target.closest(MDSEL);if(!i)return;e.preventDefault();mdMenu(i.currentSrc||i.src)});
+document.addEventListener("touchstart",e=>{const i=e.target.closest&&e.target.closest(MDSEL);if(!i)return;clearTimeout(MDT);MDT=setTimeout(()=>mdMenu(i.currentSrc||i.src),550)},{passive:true});
+["touchend","touchmove","touchcancel"].forEach(t=>document.addEventListener(t,()=>clearTimeout(MDT),{passive:true}));
+/* صور المنشورات تُفتح بالضغط عليها لتُحفظ */
+document.addEventListener("click",e=>{const i=e.target.closest&&e.target.closest(".art figure img,.rich img");if(i&&!i.closest("a"))mdView(i.currentSrc||i.src)});
 function chPickOpen(){const i=$("#chf");if(i)i.click()}
 function chPick(i){const f=i.files&&i.files[0];i.value="";if(!f||!mdOk(f))return;chMedX();CMED={f,u:URL.createObjectURL(f)};chMedPaint()}
 function chMedX(){if(CMED){try{URL.revokeObjectURL(CMED.u)}catch(e){}CMED=null}chMedPaint()}
@@ -762,23 +810,54 @@ async function mgSend(){const text=MSD.trim(),r=$("#mgr");if(MGB)return;if(!text
 if(j.error==="expired"){uOut(1);return}if(j.ok){MSD="";const x=$("#mgt");if(x)x.value="";if(r)r.textContent="تم الإرسال";mgLoad()}else stt($("#mgr"),"er",esc(j.error||"تعذر تأكيد الإرسال. اضغط تحديث قبل إعادة المحاولة"))}
 /* ===== الملف الشخصي ===== */
 
-let PF=null,PFT="";
-function pfExtra(){const b=$("#pfe");if(!b)return;const L=saved(),tab=ls("pftab")||"saved",T=(k,n)=>`<button class="btn ${tab===k?"g":""}" onclick="ls('pftab','${k}');pfExtra()">${n}</button>`;
-b.innerHTML=T("saved","المحفوظات")+" "+T("set","الإعدادات")+(tab==="set"?'<p class="mu">حجم الخط يتبع إعدادات هاتفك.</p>':(L.map(id=>{const a=DATA.find(x=>String(x.id)===String(id));return`<div class="pfc"><a href="#a-${esc(id)}">${esc(a?a.title:"منشور محفوظ")}</a> <button class="btn" onclick="bk('${esc(id)}')">إزالة</button></div>`}).join("")||'<p class="mu">لا توجد محفوظات.</p>')+'<small class="mu">المحفوظات مخزنة على هذا الجهاز.</small>')}
+let PF=null,PFT="",PFE=0;
+function pfExtra(){const b=$("#pfe");if(b)b.innerHTML=""}
 async function whoRx(id){const b=$("#who");if(b.innerHTML){b.innerHTML="";return}if(!USER||USER.adm){ul();return}b.innerHTML=WAIT;const j=await chApi({action:"reactors",ref:id});if(!j.list){b.textContent=j.error||"تعذر التحميل";return}
 const N={like:"👍",love:"❤️",haha:"😂",wow:"😮",sad:"😢",angry:"😡"};b.innerHTML=`<div class="mgm"><b>التفاعلات: ${+j.total}</b><p>${Object.entries(j.counts).map(([k,n])=>`${N[k]||""} ${+n}`).join("، ")}</p>${j.list.map(x=>`<div>${N[x.k]||""} ${nm(x)}</div>`).join("")}</div>`}
 async function rpArt(id){if(!USER||USER.adm){ul();return}const why=prompt("سبب الإبلاغ:");if(!why||!why.trim())return;const j=await chApi({action:"reportArt",ref:id,text:why});tst(j.ok?"تم إرسال البلاغ للإدارة":j.error)}
-async function pfLoad(){const b=$("#pf");if(!b)return;if(!USER||USER.adm){b.innerHTML='<div class="note"><p>سجّل الدخول بحساب جوجل أو فيسبوك لعرض ملفك الشخصي.</p><button class="btn g" onclick="ul()">تسجيل الدخول</button></div>';return}
+async function pfLoad(){const b=$("#pf");if(!b)return;PFE=0;if(!USER||USER.adm){b.innerHTML='<div class="note"><p>سجّل الدخول بحساب جوجل أو فيسبوك لعرض ملفك الشخصي.</p><button class="btn g" onclick="ul()">تسجيل الدخول</button></div>';return}
 if(PF&&PFT===USER.token)pfDraw();else b.innerHTML='<p class="mu">جارٍ تحميل ملفك...</p>';
 const t=USER.token;let j;try{j=await post({action:"profile",token:t})}catch(e){j={}}
 if(!USER||USER.token!==t)return;if(j.error==="expired"){uOut(1);return}
 if(j.p){PF=j.p;PFT=t;pfDraw()}else if($("#pf")&&!(PF&&PFT===t))$("#pf").innerHTML='<div class="note"><p>تعذر تحميل الملف. تحقق من الإنترنت.</p><button class="btn g" onclick="pfLoad()">إعادة المحاولة</button></div>'}
-function pfDraw(){const b=$("#pf");if(!b||$("#pfc")&&$("#pfc").value)return;const p=PF,d=x=>esc(String(x||"").slice(0,10)),N={like:"👍 إعجاب",love:"❤️ حب",haha:"😂 ضحك",wow:"😮 اندهاش",sad:"😢 حزن",angry:"😡 غضب"},box=(n,l)=>`<div class="pfs"><b>${(+n).toLocaleString("ar-EG")}</b><span>${l}</span></div>`;
-b.innerHTML=`<h1>ملفي الشخصي</h1><div class="who"><span class="av">${avH(p)}</span><span><b>${esc(p.name)}</b><br><small class="mu">${rl()}</small></span></div>
-<p><a class="btn g" href="#messages">مراسلة الإدارة</a></p><h2 class="h">بياناتي</h2><dl class="pfd"><dt>طريقة الدخول</dt><dd>${p.provider==="google"?"جوجل":"فيسبوك"}</dd><dt>البريد</dt><dd>${esc(p.email||"غير محفوظ")}</dd><dt>تاريخ الانضمام</dt><dd>${d(p.created)}</dd><dt>آخر ظهور</dt><dd>${esc(seenT(p.last))}</dd></dl>
-${p.cn!=null?`<h2 class="h">إحصاءاتي</h2><div class="pfg">${box(p.cn,"تعليق")}${box(p.ok,"تعليق منشور")}${box(p.rn,"تفاعل")}</div><p>${Object.entries(p.kinds||{}).map(([k,n])=>`${N[k]||esc(k)}: ${+n}`).join("، ")}</p>`:""}
-<h2 class="h">آخر تعليقاتي</h2>${p.comments.map(c=>`<div class="pfc"><a href="#a-${esc(c.ref)}">${esc(c.title||"موضوع محذوف")}</a><p>${esc(c.text)}</p><small class="mu">${d(c.date)}، ${esc(c.st)}</small></div>`).join("")||'<p class="mu">لم تكتب تعليقات بعد.</p>'}
-<div class="pfx"><h2>حذف حسابي وبياناتي</h2><p>يُحذف حسابك في المجلة وتعليقاتك وتفاعلاتك ومراسلاتك، وما أرسلته مستخدمًا بريد حسابك. لا يمكن التراجع، ولا يتأثر حسابك على فيسبوك أو جوجل. التفاصيل في <a href="data-deletion.html">صفحة حذف البيانات</a>.</p><label for="pfc">للتأكيد اكتب كلمة: حذف</label><input class="inp" id="pfc"><button class="btn pfb" id="pfk" onclick="pfErase()">حذف بياناتي نهائيًا</button><div id="pfr" role="status"></div></div>`}
+const PFPV=[["me","أنا فقط"],["friends","الأصدقاء"],["all","كل الأعضاء"]],PFL=[["bio","النبذة"],["email","البريد الإلكتروني"],["birth","تاريخ الميلاد"],["age","العمر"],["fb","رابط فيسبوك"],["gl","رابط جوجل"],["last","آخر ظهور"]];
+const pfDate=x=>{const d=new Date(String(x)+"T00:00:00");return isNaN(d)?esc(x):d.toLocaleDateString("ar-EG",{day:"numeric",month:"long",year:"numeric"})};
+const pfAge=x=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(x||"");if(!m)return null;const n=new Date();let a=n.getFullYear()-(+m[1]);if(n.getMonth()+1<+m[2]||(n.getMonth()+1===+m[2]&&n.getDate()<+m[3]))a--;return a};
+const pfLink=u=>/^https:\/\//.test(u||"")?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer nofollow">فتح الرابط ↗</a>`:"";
+const puInfo=u=>{const R=[];if(u.age!=null)R.push(["العمر",(+u.age).toLocaleString("ar-EG")+" سنة"]);if(u.birth)R.push(["تاريخ الميلاد",pfDate(u.birth)]);if(u.email)R.push(["البريد",`<span dir="ltr">${esc(u.email)}</span>`]);if(u.fb)R.push(["فيسبوك",pfLink(u.fb)]);if(u.gl)R.push(["جوجل",pfLink(u.gl)]);return R.length?`<div class="pcd"><dl class="pfd">${R.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl></div>`:""};
+function pfUpd(me){if(me){USER={...USER,...me};ls("sr_u",USER);uBtn()}}
+function pfDraw(){const b=$("#pf");if(!b||PFE||$("#pfc")&&$("#pfc").value)return;const p=PF,tab=ls("pftab2")||"about",d=x=>esc(String(x||"").slice(0,10)),N={like:"👍 إعجاب",love:"❤️ حب",haha:"😂 ضحك",wow:"😮 اندهاش",sad:"😢 حزن",angry:"😡 غضب"},box=(n,l)=>`<div class="pfs"><b>${(+n).toLocaleString("ar-EG")}</b><span>${l}</span></div>`,no='<span class="mu">لم يُضف بعد</span>',T=(k,n)=>`<button class="${tab===k?"on":""}" onclick="ls('pftab2','${k}');pfDraw()">${n}</button>`;
+ const meta=[rl(),p.age!=null?(+p.age).toLocaleString("ar-EG")+" سنة":"",p.cn!=null?(+p.cn).toLocaleString("ar-EG")+" تعليق":""].filter(Boolean).map(esc).join(" · ");
+ const cover=`<div class="cov pfh"><div class="cvb"></div><div class="cvi"><span class="pfav"><span class="av big">${avH(p)}</span><button class="pfcam" onclick="pfAv()" aria-label="تغيير الصورة الشخصية">📷</button></span><div><h1>${esc(p.name)}</h1><small>${meta}</small></div></div>${p.bio?`<div class="pfbio">${esc(p.bio)}</div>`:""}<div class="cva"><button class="btn g" onclick="pfEdit()">تعديل الملف</button><a class="btn" href="#friends">الأصدقاء</a><a class="btn" href="#chats">الرسائل</a></div></div><input type="file" id="pfph" accept="image/*" hidden onchange="pfAvPick(this)">`;
+ let c;
+ if(tab==="act")c=`<div class="pcd">${p.cn!=null?`<h2>إحصاءاتي</h2><div class="pfg">${box(p.cn,"تعليق")}${box(p.ok,"تعليق منشور")}${box(p.rn,"تفاعل")}</div><p>${Object.entries(p.kinds||{}).map(([k,n])=>`${N[k]||esc(k)}: ${+n}`).join("، ")}</p>`:""}<h2>آخر تعليقاتي</h2>${p.comments.map(c=>`<div class="pfc"><a href="#a-${esc(c.ref)}">${esc(c.title||"موضوع محذوف")}</a><p>${esc(c.text)}</p><small class="mu">${d(c.date)}، ${esc(c.st)}</small></div>`).join("")||'<p class="mu">لم تكتب تعليقات بعد.</p>'}</div>`;
+ else if(tab==="sv")c=`<div class="pcd"><h2>المحفوظات</h2>${saved().map(id=>{const a=DATA.find(x=>String(x.id)===String(id));return`<div class="pfc"><a href="#a-${esc(id)}">${esc(a?a.title:"منشور محفوظ")}</a> <button class="btn" onclick="bk('${esc(id)}')">إزالة</button></div>`}).join("")||'<p class="mu">لا توجد محفوظات.</p>'}<small class="mu">المحفوظات مخزنة على هذا الجهاز.</small></div>`;
+ else if(tab==="pv")c=`<div class="pcd"><h2>من يستطيع رؤية بياناتي؟</h2><p class="mu">الاسم والصورة الشخصية يظهران دائمًا لأعضاء المجلة. إدارة المجلة ترى بريدك وآخر ظهورك لأغراض الإدارة.</p>${PFL.map(([k,n])=>`<div class="pfr"><label for="pv-${k}">${n}</label><select class="inp" id="pv-${k}" data-k="${k}">${PFPV.map(([v,t])=>`<option value="${v}"${(p.priv||{})[k]===v?" selected":""}>${t}</option>`).join("")}</select></div>`).join("")}<p><button class="btn g" id="pvk" onclick="pfPriv()">حفظ الخصوصية</button></p><div id="pvr" role="status"></div></div>`;
+ else if(tab==="st")c=`<div class="pcd"><h2>الإعدادات</h2><p class="mu">حجم الخط يتبع إعدادات هاتفك.</p></div><div class="pfx"><h2>حذف حسابي وبياناتي</h2><p>يُحذف حسابك في المجلة وتعليقاتك وتفاعلاتك ومراسلاتك، وما أرسلته مستخدمًا بريد حسابك. لا يمكن التراجع، ولا يتأثر حسابك على فيسبوك أو جوجل. التفاصيل في <a href="data-deletion.html">صفحة حذف البيانات</a>.</p><label for="pfc">للتأكيد اكتب كلمة: حذف</label><input class="inp" id="pfc"><button class="btn pfb" id="pfk" onclick="pfErase()">حذف بياناتي نهائيًا</button><div id="pfr" role="status"></div></div>`;
+ else c=`<div class="pcd"><h2>بياناتي</h2><dl class="pfd"><dt>طريقة الدخول</dt><dd>${p.provider==="google"?"جوجل":"فيسبوك"}</dd><dt>البريد</dt><dd><span dir="ltr">${esc(p.email||"غير محفوظ")}</span></dd><dt>تاريخ الميلاد</dt><dd>${p.birth?pfDate(p.birth):no}</dd><dt>العمر</dt><dd>${p.age!=null?(+p.age).toLocaleString("ar-EG")+" سنة":no}</dd><dt>رابط فيسبوك</dt><dd>${pfLink(p.fb)||no}</dd><dt>رابط جوجل</dt><dd>${pfLink(p.gl)||no}</dd><dt>تاريخ الانضمام</dt><dd>${d(p.created)}</dd><dt>آخر ظهور</dt><dd>${esc(seenT(p.last))}</dd></dl><p><button class="btn" onclick="pfEdit()">تعديل بياناتي</button> <a class="btn g" href="#messages">مراسلة الإدارة</a></p></div>`;
+ b.innerHTML=cover+`<div class="pft" role="tablist">${T("about","بياناتي")+T("act","نشاطي")+T("sv","المحفوظات")+T("pv","الخصوصية")+T("st","الإعدادات")}</div>`+c}
+function pfCnt(){const t=$("#pfb"),c=$("#pfbc"),v=$("#pfdt"),a=$("#pfag");if(t&&c)c.textContent=t.value.length+" / 200";if(v&&a){const n=pfAge(v.value);a.textContent=n==null?"":"العمر: "+n.toLocaleString("ar-EG")+" سنة"}}
+function pfEdit(){const b=$("#pf");if(!b||!PF)return;PFE=1;const p=PF,today=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),
+ fbH=`<label for="pffb">رابط حسابك على فيسبوك${p.provider==="facebook"?" (حساب الدخول)":""}</label><input class="inp" id="pffb" type="url" dir="ltr" inputmode="url" maxlength="200" placeholder="https://www.facebook.com/your.name" value="${esc(p.fb)}"><small class="mu">من تطبيق فيسبوك: ملفك الشخصي ← ⋯ ← نسخ رابط الملف الشخصي.</small>`,
+ glH=`<label for="pfgl">رابط حسابك على جوجل${p.provider==="google"?" (حساب الدخول)":""}</label><input class="inp" id="pfgl" type="url" dir="ltr" inputmode="url" maxlength="200" placeholder="https://www.google.com/maps/contrib/..." value="${esc(p.gl)}"><small class="mu">جوجل لا تتيح رابطًا عامًا للحساب، فضع رابط ملفك على خرائط جوجل أو أي صفحة لك على جوجل.</small>`;
+ b.innerHTML=`<div class="pcd fld"><h2>تعديل الملف الشخصي</h2><label for="pfn">الاسم</label><input class="inp" id="pfn" maxlength="40" autocomplete="off" value="${esc(p.name)}"><label for="pfb">نبذة عنك</label><textarea class="inp" id="pfb" rows="3" maxlength="200" oninput="pfCnt()">${esc(p.bio)}</textarea><small class="mu" id="pfbc"></small><label for="pfdt">تاريخ الميلاد</label><input class="inp" type="date" id="pfdt" min="1900-01-01" max="${today}" value="${esc(p.birth)}" oninput="pfCnt()"><small class="mu" id="pfag"></small>${p.provider==="google"?glH+fbH:fbH+glH}<p><button class="btn g" id="pfsv" onclick="pfSave()">حفظ</button><button class="btn o" onclick="pfCancel()">إلغاء</button></p><div id="pfsr" role="status"></div></div>`;pfCnt();window.scrollTo(0,0)}
+function pfCancel(){PFE=0;pfDraw()}
+async function pfSave(){const k=$("#pfsv"),r=$("#pfsr");if(!k)return;const name=$("#pfn").value.trim();if(name.length<2){stt(r,"er","الاسم من حرفين إلى 40 حرفاً");return}
+ k.disabled=true;stt(r,"",WAIT);let j;try{j=await post({action:"saveProfile",token:USER.token,name,bio:$("#pfb").value.trim(),birth:$("#pfdt").value,fb:$("#pffb").value.trim(),gl:$("#pfgl").value.trim()})}catch(e){j={}}
+ if(j.error==="expired"){uOut(1);return}
+ if(j.ok){pfUpd(j.me);PFE=0;PF=null;tst("تم حفظ بياناتك");pfLoad()}else{k.disabled=false;stt(r,"er",esc(j.error||"تعذر الحفظ، أعد المحاولة"))}}
+async function pfPriv(){const k=$("#pvk"),r=$("#pvr"),pr={};document.querySelectorAll("#pf select[data-k]").forEach(x=>{pr[x.dataset.k]=x.value});k.disabled=true;stt(r,"",WAIT);let j;try{j=await post({action:"saveProfile",token:USER.token,priv:pr})}catch(e){j={}}
+ if(j.error==="expired"){uOut(1);return}k.disabled=false;if(j.ok){PF.priv=pr;stt(r,"","تم حفظ إعدادات الخصوصية")}else stt(r,"er",esc(j.error||"تعذر الحفظ، أعد المحاولة"))}
+function pfAv(){sheet(`<div class="shh"><b>الصورة الشخصية</b><button class="ib" onclick="shx()" aria-label="إغلاق">✕</button></div><button class="ob" onclick="shx();$('#pfph').click()">اختيار صورة من الجهاز</button>${PF&&PF.hasAv?'<button class="ob" onclick="shx();pfAvReset()">استعادة صورة حسابي الأصلية</button>':""}`)}
+function pfCrop(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onerror=()=>{URL.revokeObjectURL(u);no(new Error("تعذر قراءة الصورة، جرّب صورة أخرى"))};im.onload=()=>{URL.revokeObjectURL(u);const s=Math.min(im.width,im.height),c=document.createElement("canvas");c.width=c.height=400;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,400,400);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,400,400);c.toBlob(b=>b?ok(b):no(new Error("تعذر معالجة الصورة")),"image/jpeg",.86)};im.src=u})}
+async function pfAvPick(i){const f=i.files&&i.files[0];i.value="";if(!f)return;if(!/^image\//.test(f.type)){tst("اختر صورة فقط");return}
+ tst("جارٍ رفع الصورة...",6000);let blob,d,j;try{blob=await pfCrop(f);d=await mdB64(blob)}catch(e){tst(e.message);return}
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),60000);
+ try{const r=await fetch(UPURL()+"?for=avatar",{method:"POST",headers:{"x-token":USER.token,"content-type":"text/plain"},body:d,signal:c.signal});j=await r.json()}catch(e){tst(e.name==="AbortError"?"انتهت مهلة الرفع، أعد المحاولة":"تعذر الاتصال، أعد المحاولة");return}finally{clearTimeout(t)}
+ if(j.error==="expired"){uOut(1);return}if(j.error){tst(j.error);return}
+ const s=await post({action:"setAvatar",token:USER.token,key:j.key});
+ if(s.ok){pfUpd(s.me);PF=null;tst("تم تغيير صورتك");pfLoad()}else tst(s.error||"تعذر حفظ الصورة")}
+async function pfAvReset(){if(!confirm("استعادة صورة حسابك الأصلية؟"))return;const s=await post({action:"setAvatar",token:USER.token,reset:1});if(s.ok){pfUpd(s.me);PF=null;tst("تمت استعادة صورتك");pfLoad()}else tst(s.error||"تعذر التنفيذ")}
 async function pfErase(){const v=$("#pfc").value.trim(),r=$("#pfr"),k=$("#pfk");if(v!=="حذف"){stt(r,"er","اكتب كلمة حذف للتأكيد");return}k.disabled=true;stt(r,"",WAIT);let j;try{j=await post({action:"eraseMe",token:USER.token,confirm:v})}catch(e){j={}}
 if(j.ok){PF=null;["sr_u","sr_tok","cache","ct"].forEach(lrm);location.hash="home";uOut(1);tst("تم حذف حسابك وبياناتك")}else{k.disabled=false;stt(r,"er",esc(j.error==="expired"?"انتهت الجلسة، سجّل الدخول من جديد":j.error||"تعذر تأكيد الحذف. أعد فتح الصفحة للتحقق"))}}
 /* ===== أدوات الإدارة داخل المجلة ===== */
@@ -823,9 +902,9 @@ function fbTabs(){const o=$("#fbt");if(o)o.remove();const b=$("#msgb");if(!b)ret
  b.innerHTML=ic("msg")+(n?`<i class="bd">${n>9?"9+":n.toLocaleString("ar-EG")}</i>`:"")}
 const nk=n=>n.go+"|"+n.text+(n.go==="chats"?"|"+FBS.c:n.go==="messages"?"|"+FBS.a:"");
 /* أي فتح للصفحة المعنية (من القائمة أو النافذة أو رابط مباشر) يُعلّم إشعاراتها مقروءة ويحدّث العدّادات */
-function nmSync(){const h=location.hash.slice(1),g=h==="friends"?"friends":(h==="chats"||h.startsWith("chat-"))?"chats":h==="messages"?"messages":"";if(!USER||USER.adm)return;
+function nmSync(){const h=location.hash.slice(1),g=h==="friends"?"friends":(h==="chats"||h.startsWith("chat-"))?"chats":h==="messages"?"messages":/^a-[\w-]+$/.test(h)?h:"";if(!USER||USER.adm)return;
 let c=0;if(g)NMN.forEach(n=>{if(n.go===g&&!NMR[n.k]){NMR[n.k]=1;c=1}});
-if(c){const K=Object.keys(NMR);if(K.length>200)K.slice(0,K.length-200).forEach(k=>delete NMR[k]);ls("nmr",NMR);nBadge();if(location.hash==="#notifications")rr()}
+if(c){const K=Object.keys(NMR);if(K.length>1000)K.slice(0,K.length-1000).forEach(k=>delete NMR[k]);ls("nmr",NMR);nBadge();if(location.hash==="#notifications")rr()}
 clearTimeout(nmSync.t);nmSync.t=setTimeout(()=>{FBT=0;fbCt()},1200)}
 function fwFeed(BL,AD,a){let S=ls("fws");const seed=!S,seen=new Set(S||[]),N=[],add=(k,o)=>{if(seen.has(k))return;seen.add(k);N.push(o)};
 BL.forEach(x=>{if(!x.unread||x.mine||location.hash==="#chat-"+x.id)return;add("c|"+x.id+"|"+x.date,{t:x.st==="req"?"طلب مراسلة من "+x.name:x.name,b:x.last,go:"#chat-"+x.id,ic:"msg"})});
@@ -839,7 +918,7 @@ if(a&&a.incoming)FBC.f=a.incoming.length;const BL=(b&&b.list)||[],AD=((c&&c.list
 FBC.m=BL.reduce((t,x)=>t+(+x.unread||0),0)+AD.length;
 FBS.c=BL.filter(x=>x.unread).map(x=>String(x.date||"")).sort().pop()||"";FBS.a=AD.map(x=>String(x.date||"")).sort().pop()||"";
 if(d&&d.list)NMN=d.list.map(x=>Object.assign({k:nk(x)},x));
-fwFeed(BL,AD,a)}catch(e){}fbTabs();nBadge();if(/^#(friends|chats?|messages)/.test(location.hash))nmSync()}
+fwFeed(BL,AD,a)}catch(e){}fbTabs();nBadge();if(/^#(friends|chats?|messages|a-)/.test(location.hash))nmSync()}
 {const o=nBadge;nBadge=function(){o();fbTabs()}}
 {const o=uBtn;uBtn=function(){o();FBT=0;fbTabs();fbCt()}}
 {const o=drawer;drawer=function(){o();if(!USER||USER.adm)return;const f=$("#dl a.dl"),c=x=>x?`<i class="cn">${(+x).toLocaleString("ar-EG")}</i>`:"",h="#"+(location.hash.slice(1)||"home"),l=(r,t,x)=>`<a class="dl${h===r?" on":""}" href="${r}"><span>${t}</span>${c(x)}</a>`;
@@ -861,13 +940,10 @@ view.services=()=>{if(!USER)return"";
  `<h2 class="h">حسابي</h2><div class="tg">${mem?T("#profile","user","ملفي الشخصي")+T("#friends","users","الأصدقاء",FBC.f)+T("#chats","msg","الرسائل",FBC.m):""}${T("#notifications","bell","الإشعارات",nUn())}${T("#saved","bm","المحفوظات",saved().length)}</div>`+
  `<h2 class="h">الخدمات</h2><div class="tg">${T("#submit","send","أرسل مشاركتك")}${T("#archive","box","الأرشيف")}${svc.map(i=>T("#s-"+i,"news",esc(SEC[i]),by(i).length)).join("")}${T("#contact","info","تواصل معنا")}</div>`+
  `<h2 class="h">كل الأقسام</h2><div class="chips">${SEC.map((s,i)=>by(i).length?`<a class="chip" href="#s-${i}">${esc(s)}</a>`:"").join("")}</div>`+
- `<h2 class="h">الإعدادات</h2><div class="tg">${B("theme()","moon","الوضع الليلي")}${B("inst()","grid","تثبيت التطبيق")}${B("uOut()","out","تسجيل الخروج")}<a class="tle" href="privacy.html"><span class="ti">${ic("info")}</span><b>سياسة الخصوصية</b></a></div>`};
+ `<h2 class="h">الإعدادات</h2><div class="tg">${B("theme()","moon","الوضع الليلي")}${B("nTog()","bell",nIsOn()?"إيقاف إشعارات المتصفح":"تشغيل إشعارات المتصفح")}${B("inst()","grid","تثبيت التطبيق")}${B("uOut()","out","تسجيل الخروج")}<a class="tle" href="privacy.html"><span class="ti">${ic("info")}</span><b>سياسة الخصوصية</b></a></div>`};
 {const o=crumbs;crumbs=function(h){o(h);const t={services:"القائمة",friends:"الأصدقاء",chats:"الرسائل",messages:"مراسلة الإدارة",profile:"ملفي الشخصي"}[h]||(h.startsWith("chat-")?"محادثة":h.startsWith("u-")?"ملف عضو":"");
  if(t)$("#nav").innerHTML=`<div class="bc" role="navigation"><a href="#home">الرئيسية</a><span class="sep" aria-hidden="true">‹</span><span class="cur" aria-current="page">${t}</span></div>`}}
-/* الملف الشخصي بغلاف */
-function fbCover(){const b=$("#pf");if(!b||!PF||b.querySelector(".cov"))return;const h=b.querySelector("h1"),w=b.querySelector(".who");if(h)h.remove();if(w)w.remove();
- b.insertAdjacentHTML("afterbegin",`<div class="cov"><div class="cvb"></div><div class="cvi"><span class="av big">${avH(PF)}</span><div><h1>${esc(PF.name)}</h1><small>${[rl(),PF.cn!=null?(+PF.cn).toLocaleString("ar-EG")+" تعليق":""].filter(Boolean).join(" · ")}</small></div></div><div class="cva"><a class="btn g" href="#friends">الأصدقاء</a><a class="btn" href="#chats">الرسائل</a></div></div>`)}
-{const o=pfDraw;pfDraw=function(){o();fbCover()}}
+/* الملف الشخصي بغلاف: مدمج في pfDraw */
 {const o=puLoad;puLoad=async function(c){await o(c);const b=$("#pu"),w=b&&b.querySelector(".who");if(!w||b.querySelector(".cov"))return;
  const v=document.createElement("div");v.className="cov";const bar=document.createElement("div");bar.className="cvb";w.replaceWith(v);v.append(bar,w);w.classList.add("cvi");const a=w.querySelector(".av");if(a)a.classList.add("big");
  const p=b.querySelector("p");if(p){p.className="cva";v.append(p)}}}
