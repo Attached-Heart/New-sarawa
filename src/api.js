@@ -91,12 +91,19 @@ function safeEq(a, b) { if (a.length !== b.length) return false; let d = 0; for 
 /* ---- الأعضاء والجلسات ---- */
 async function mem_(env, uid) {
   const x = await one(env, 'SELECT * FROM "الأعضاء" WHERE uid = ?', String(uid));
-  return x ? { row: x._rowid + 1, uid: x.uid, name: x.name == null ? '' : x.name, email: x.email == null ? '' : x.email, avatar: x.avatar == null ? '' : x.avatar, role: x.role || 'member', status: x.status || 'نشط' } : null;
+  return x ? { row: x._rowid + 1, uid: x.uid, name: x.name == null ? '' : x.name, email: x.email == null ? '' : x.email, avatar: x.avatar == null ? '' : x.avatar, role: x.role || 'member', status: x.status || 'نشط', last: x.last == null ? '' : x.last } : null;
+}
+/* آخر ظهور: يُحدَّث عند نشاط العضو، مرة كل دقيقتين كحد أقصى لتقليل الكتابة */
+async function touch_(env, m) {
+  if (m.status === 'محظور') return;
+  if (Date.parse(m.last) > Date.now() - 12e4) return;
+  const now = new Date().toISOString();
+  try { await run(env, 'UPDATE "الأعضاء" SET last = ? WHERE uid = ?', now, m.uid); m.last = now; } catch (e) {}
 }
 async function memOf_(env, t) {
   const a = String(t || '').split('.');
   if (a.length !== 3 || a[0] !== 'm' || !safeEq(await sig_(env, a[1]), a[2])) return null;
-  try { const o = JSON.parse(dec.decode(unb64ws(a[1]))); return o.e > Date.now() ? mem_(env, o.u) : null; } catch (e) { return null; }
+  try { const o = JSON.parse(dec.decode(unb64ws(a[1]))); if (!(o.e > Date.now())) return null; const m = await mem_(env, o.u); if (m) await touch_(env, m); return m; } catch (e) { return null; }
 }
 async function actor_(env, t) {
   t = String(t || ''); if (!t) return null;
@@ -733,7 +740,7 @@ async function profile_(env, p) {
   const cs = await all(env, 'SELECT * FROM "التعليقات" WHERE uid = ? ORDER BY _rowid', h), rs = await all(env, 'SELECT * FROM "التفاعلات" WHERE device = ? ORDER BY _rowid', h);
   rs.forEach(r => { k[r.reaction] = (k[r.reaction] || 0) + 1; });
   return J({ p: { code: S_(x.code), name: m.name, email: m.email, avatar: m.avatar, provider: S_(x.provider), created: S_(x.created), last: S_(x.last),
-    cn: cs.length, ok: cs.filter(r => r.status === 'معتمد').length, rn: rs.length, kinds: k,
+    ...(STAFF_.indexOf(m.role) >= 0 ? { cn: cs.length, ok: cs.filter(r => r.status === 'معتمد').length, rn: rs.length, kinds: k } : {}),
     comments: cs.slice(-20).reverse().map(r => ({ ref: S_(r.ref), title: T[r.ref] || '', date: S_(r.date), text: S_(r.text).slice(0, 300), st: S_(r.status) })) } });
 }
 async function eraseMe_(env, p) {
@@ -768,16 +775,16 @@ async function sendMsg_(env, p) {
 async function msgH_(env, p, me) {
   switch (p.action) {
     case 'msgThreads': {
-      const who = {}, T = {};
-      (await all(env, 'SELECT uid, name FROM "الأعضاء"')).forEach(r => { who[r.uid] = r.name; });
+      const who = {}, T = {}, A = {};
+      (await all(env, 'SELECT uid, name, last FROM "الأعضاء"')).forEach(r => { who[r.uid] = r.name; A[r.uid] = S_(r.last); });
       (await all(env, 'SELECT * FROM "المراسلات" ORDER BY _rowid')).forEach(x => {
-        const u = x.uid, t = T[u] || (T[u] = { uid: u, name: who[u] || 'عضو', unread: 0 });
+        const u = x.uid, t = T[u] || (T[u] = { uid: u, name: who[u] || 'عضو', unread: 0, at: A[u] || '' });
         t.last = S_(x.text).slice(0, 80); t.date = S_(x.date);
         if (x.from === 'member' && !x.seen) t.unread++;
       });
       return J({ list: Object.values(T).sort((a, b) => b.unread - a.unread || String(b.date).localeCompare(String(a.date))) });
     }
-    case 'msgThread': return J({ list: await thread_(env, String(p.uid), 'member') });
+    case 'msgThread': { const mm = await one(env, 'SELECT last FROM "الأعضاء" WHERE uid = ?', String(p.uid)); return J({ list: await thread_(env, String(p.uid), 'member'), at: mm ? S_(mm.last) : '' }); }
     case 'msgReply': {
       const t = clean_(p.text); if (!t) return J({ error: 'اكتب الرد أولاً' });
       if (!await mem_(env, p.uid)) return J({ error: 'العضو غير موجود' });
@@ -795,6 +802,7 @@ async function ensureReq_(env) {
   await run(env, 'CREATE TABLE IF NOT EXISTS "طلبات المراسلة" (_rowid INTEGER PRIMARY KEY AUTOINCREMENT, "from" TEXT NOT NULL, "to" TEXT NOT NULL, status TEXT, date TEXT, UNIQUE("from", "to"))');
   reqReady_ = true;
 }
+const lastOf_ = async (env, id) => { for (const r of await all(env, 'SELECT uid, last FROM "الأعضاء"')) if (await uh_(r.uid) === id) return S_(r.last); return ''; };
 const whoMap_ = async env => {
   const who = {};
   for (const r of await all(env, 'SELECT uid, name, avatar, code, status FROM "الأعضاء" ORDER BY _rowid')) if (r.status !== 'محظور') { const id = await uh_(r.uid); who[id] = { id, name: S_(r.name), av: S_(r.avatar), code: S_(r.code) }; }
@@ -852,7 +860,8 @@ async function chat_(env, p) {
     /* القراءة تُسجَّل بعد الموافقة فقط؛ الطلب غير المقبول يظهر كـ"وصلت" */
     if (ok) { if (rows.some(r => r.to === me && r.seen !== 'نعم')) await run(env, `UPDATE "رسائل الأعضاء" SET seen = 'نعم' WHERE "from" = ? AND "to" = ? AND (seen IS NULL OR seen <> 'نعم')`, peer, me); }
     else if (rows.some(r => r.to === me && !r.seen)) await run(env, `UPDATE "رسائل الأعضاء" SET seen = 'وصل' WHERE "from" = ? AND "to" = ? AND (seen IS NULL OR seen = '')`, peer, me);
-    return J({ peer: who[peer], blocked: blocked(me, peer), st, list });
+    const showLast = STAFF_.indexOf(m.role) >= 0 || FR.some(x => x.from === peer || x.to === peer);   /* آخر ظهور: أصدقاء وإدارة فقط */
+    return J({ peer: showLast ? Object.assign({}, who[peer], { last: await lastOf_(env, peer) }) : who[peer], blocked: blocked(me, peer), st, list });
   }
   if (p.op === 'block') {
     await run(env, 'DELETE FROM "حظر المراسلة" WHERE "by" = ? AND blocked = ?', me, peer);
@@ -947,9 +956,12 @@ async function friends_(env, p) {
     const c = String(p.code || '').toUpperCase(), u = Object.values(who).find(w => w.code === c);
     if (!u) return J({ error: 'العضو غير موجود' });
     const rel = all_.filter(x => (x.from === me && x.to === u.id) || (x.from === u.id && x.to === me))[0];
-    let created = ''; for (const r of await all(env, 'SELECT uid, created FROM "الأعضاء" ORDER BY _rowid')) if (await uh_(r.uid) === u.id) { created = S_(r.created); break; }
-    const cn = (await one(env, `SELECT COUNT(*) AS n FROM "التعليقات" WHERE uid = ? AND status = 'معتمد'`, u.id)).n;
-    return J({ u: { id: u.id, name: u.name, av: u.av, code: u.code, joined: created, cn },
+    let created = '', last = ''; for (const r of await all(env, 'SELECT uid, created, last FROM "الأعضاء" ORDER BY _rowid')) if (await uh_(r.uid) === u.id) { created = S_(r.created); last = S_(r.last); break; }
+    /* الإحصاءات للإدارة فقط، وآخر ظهور للأصدقاء والإدارة فقط */
+    const staff = STAFF_.indexOf(m.role) >= 0, U = { id: u.id, name: u.name, av: u.av, code: u.code, joined: created };
+    if (staff) U.cn = (await one(env, `SELECT COUNT(*) AS n FROM "التعليقات" WHERE uid = ? AND status = 'معتمد'`, u.id)).n;
+    if (staff || (rel && rel.status === 'ok')) U.last = last;
+    return J({ u: U,
       me: u.id === me, rel: !rel ? 'none' : rel.status === 'ok' ? 'friend' : rel.from === me ? 'sent' : 'incoming', can: !!on[me] && !!on[u.id] && !blocked(me, u.id) });
   }
   if (p.op === 'name') { const q = String(p.name || '').trim(); return J({ list: Object.values(who).filter(w => w.name === q).slice(0, 8) }); }
