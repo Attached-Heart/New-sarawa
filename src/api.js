@@ -802,6 +802,16 @@ async function ensureReq_(env) {
   await run(env, 'CREATE TABLE IF NOT EXISTS "طلبات المراسلة" (_rowid INTEGER PRIMARY KEY AUTOINCREMENT, "from" TEXT NOT NULL, "to" TEXT NOT NULL, status TEXT, date TEXT, UNIQUE("from", "to"))');
   reqReady_ = true;
 }
+/* أعمدة جديدة في رسائل الأعضاء: rx = تفاعلات JSON، rp = رقم الرسالة المردود عليها، ed = وقت التعديل. تُضاف تلقائيًّا مرة واحدة. */
+let msgCols_ = false;
+async function ensureMsgCols_(env) {
+  if (msgCols_) return;
+  const cols = (await all(env, 'PRAGMA table_info("رسائل الأعضاء")')).map(r => r.name);
+  for (const c of ['rx', 'rp', 'ed']) if (cols.indexOf(c) < 0) { try { await run(env, 'ALTER TABLE "رسائل الأعضاء" ADD COLUMN ' + c); } catch (e) {} }
+  msgCols_ = true;
+}
+const parseRx_ = v => { try { const o = JSON.parse(v || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
+const RX_OK_ = ['👍', '❤️', '😂', '😮', '😢', '🙏'], rxNorm_ = x => String(x || '').replace(/\uFE0F/g, '');
 const lastOf_ = async (env, id) => { for (const r of await all(env, 'SELECT uid, last FROM "الأعضاء"')) if (await uh_(r.uid) === id) return S_(r.last); return ''; };
 const whoMap_ = async env => {
   const who = {};
@@ -817,6 +827,7 @@ async function chat_(env, p) {
   const blocks = await all(env, 'SELECT "by", blocked FROM "حظر المراسلة"'), blocked = (a, b) => blocks.some(r => r.by === a && r.blocked === b);
   const CH = () => all(env, 'SELECT * FROM "رسائل الأعضاء" WHERE "from" = ? OR "to" = ? ORDER BY _rowid', me, me);
   await ensureReq_(env);
+  await ensureMsgCols_(env);
   const RQ = await all(env, 'SELECT * FROM "طلبات المراسلة" WHERE "from" = ? OR "to" = ?', me, me);
   const FR = await all(env, `SELECT "from", "to" FROM "الأصدقاء" WHERE status = 'ok' AND ("from" = ? OR "to" = ?)`, me, me);
   const rq = (a, b) => RQ.find(x => x.from === a && x.to === b);
@@ -856,7 +867,15 @@ async function chat_(env, p) {
   if (p.op === 'open') {
     const rows = (await CH()).filter(r => (r.from === me && r.to === peer) || (r.from === peer && r.to === me));
     const ok = approved(peer, rows), st = ok ? 'ok' : rows.some(r => r.from === peer && r.to === me) ? 'req' : 'wait';
-    const list = rows.map(r => ({ mine: r.from === me, text: S_(r.text), date: S_(r.date), tick: tick(r) })).slice(-100);
+    const byId = {}; rows.forEach(r => { byId[r._rowid] = r; });
+    const list = rows.map(r => {
+      const o = { id: r._rowid, mine: r.from === me, text: S_(r.text), date: S_(r.date), tick: tick(r) };
+      if (r.ed) o.ed = 1;
+      const rx = parseRx_(r.rx), ks = Object.keys(rx);
+      if (ks.length) { o.rx = {}; ks.forEach(k => { o.rx[rx[k]] = (o.rx[rx[k]] || 0) + 1; }); if (rx[me]) o.my = rx[me]; }
+      const q = r.rp && byId[r.rp]; if (q) o.rp = { id: q._rowid, mine: q.from === me, text: S_(q.text).slice(0, 80) };
+      return o;
+    }).slice(-100);
     /* القراءة تُسجَّل بعد الموافقة فقط؛ الطلب غير المقبول يظهر كـ"وصلت" */
     if (ok) { if (rows.some(r => r.to === me && r.seen !== 'نعم')) await run(env, `UPDATE "رسائل الأعضاء" SET seen = 'نعم' WHERE "from" = ? AND "to" = ? AND (seen IS NULL OR seen <> 'نعم')`, peer, me); }
     else if (rows.some(r => r.to === me && !r.seen)) await run(env, `UPDATE "رسائل الأعضاء" SET seen = 'وصل' WHERE "from" = ? AND "to" = ? AND (seen IS NULL OR seen = '')`, peer, me);
@@ -878,6 +897,23 @@ async function chat_(env, p) {
     await bumpA_(env);
     return J({ ok: 1 });
   }
+  if (p.op === 'edit') {
+    const t = clean_(p.text); if (!t) return J({ error: 'اكتب نص الرسالة' });
+    const r = await run(env, 'UPDATE "رسائل الأعضاء" SET text = ?, ed = ? WHERE _rowid = ? AND "from" = ? AND "to" = ?', t, new Date().toISOString(), Number(p.id) || 0, me, peer);
+    if (!(r.meta && r.meta.changes)) return J({ error: 'لا يمكن تعديل هذه الرسالة' });
+    return J({ ok: 1 });
+  }
+  if (p.op === 'react') {
+    const e = p.e ? RX_OK_.find(x => rxNorm_(x) === rxNorm_(p.e)) : '';
+    if (p.e && !e) return J({ error: 'bad request' });
+    if (blocked(me, peer) || blocked(peer, me)) return J({ error: 'لا يمكن التفاعل في هذه المحادثة' });
+    const rows = (await CH()).filter(r => (r.from === me && r.to === peer) || (r.from === peer && r.to === me));
+    const row = rows.find(r => String(r._rowid) === String(p.id)); if (!row) return J({ error: 'الرسالة غير موجودة' });
+    if (!approved(peer, rows)) return J({ error: 'التفاعل متاح بعد الموافقة على المراسلة' });
+    const rx = parseRx_(row.rx); if (!e || rx[me] === e) delete rx[me]; else rx[me] = e;
+    await run(env, 'UPDATE "رسائل الأعضاء" SET rx = ? WHERE _rowid = ?', JSON.stringify(rx), row._rowid);
+    return J({ ok: 1 });
+  }
   if (p.op === 'send') {
     const t = clean_(p.text); if (!t) return J({ error: 'اكتب رسالتك أولاً' });
     if (!on[me] || !on[peer]) return J({ error: 'المراسلة غير مفعّلة لدى أحد الطرفين' });
@@ -889,7 +925,8 @@ async function chat_(env, p) {
       else await setReq(me, peer, 'pending');                                                     /* أول رسالة لغير صديق = طلب */
     }
     if (!await claim_(env, 'ch_' + me, 5)) return J({ error: 'انتظر ثواني قبل الإرسال' });
-    await run(env, 'INSERT INTO "رسائل الأعضاء"("from", "to", text, date, seen) VALUES(?, ?, ?, ?, ?)', me, peer, t, new Date().toISOString(), '');
+    const rpRow = p.rp ? prs.find(r => String(r._rowid) === String(p.rp)) : null;
+    await run(env, 'INSERT INTO "رسائل الأعضاء"("from", "to", text, date, seen, rp) VALUES(?, ?, ?, ?, ?, ?)', me, peer, t, new Date().toISOString(), '', rpRow ? rpRow._rowid : null);
     return J({ ok: 1 });
   }
   if (p.op === 'reqok') { await setReq(peer, me, 'ok'); return J({ ok: 1 }); }
