@@ -701,6 +701,8 @@ async function staffH_(env, p, me) {
 }
 
 /* ============ دخول الأعضاء: جوجل وفيسبوك (Code-3 05-members-auth) ============ */
+/* رابط صفحة فيسبوك للعضو: معطّل مؤقتًا. للتفعيل لاحقًا اجعلها true (وتحتاج صلاحية user_link). */
+const FB_LINK_ON_ = false;
 class VErr extends Error {}
 const pubMe_ = async m => ({ name: m.name, avatar: m.avatar, role: m.role, h: await uh_(m.uid), acts: m.role === 'member' ? [] : (Object.hasOwn(ROLES, m.role) ? ROLES[m.role] : []) });
 async function vGoogle_(cred, cid) {
@@ -713,7 +715,7 @@ async function vGoogle_(cred, cid) {
 async function vFb_(tok, aid) {
   const g = async p => { try { return await (await fetch('https://graph.facebook.com/' + GV_ + '/' + p + (p.indexOf('?') < 0 ? '?' : '&') + 'access_token=' + encodeURIComponent(String(tok || '')))).json(); } catch (e) { return {}; } };
   const a = await g('app'); if (!a || String(a.id) !== String(aid)) throw new VErr('رمز فيسبوك غير صالح');
-  let j = await g('me?fields=id,name,email,link,picture.width(120).height(120)');
+  let j = FB_LINK_ON_ ? await g('me?fields=id,name,email,link,picture.width(120).height(120)') : null;
   if (!j || !j.id) j = await g('me?fields=id,name,email,picture.width(120).height(120)');
   if (!j || !j.id) throw new VErr('تعذر التحقق من حساب فيسبوك');
   return { id: j.id, name: j.name || '', email: j.email || '', link: j.link || '', avatar: (j.picture && j.picture.data && j.picture.data.url) || '' };
@@ -726,7 +728,7 @@ async function memLogin_(env, p) {
   const uid = (g ? 'g_' : 'f_') + u.id, fx = v => String(v || '').slice(0, 150), av = /^https:\/\//.test(u.avatar) ? u.avatar.slice(0, 500) : '', now = new Date().toISOString();
   /* إدراج أو تحديث بعبارة واحدة؛ المحظور لا يُحدَّث فيرجع changes = 0 */
   await ensureMemCols_(env);
-  const fl = u.link ? cleanLink_(u.link, FB_HOSTS_) : '';
+  const fl = FB_LINK_ON_ && u.link ? cleanLink_(u.link, FB_HOSTS_) : '';
   const r = await run(env, `INSERT INTO "الأعضاء"(uid, provider, name, email, avatar, avp, fb, role, status, created, last) VALUES(?, ?, ?, ?, ?, ?, ?, 'member', 'نشط', ?, ?) ON CONFLICT(uid) DO UPDATE SET avp = COALESCE(NULLIF(excluded.avp, ''), "الأعضاء".avp), avatar = CASE WHEN COALESCE("الأعضاء".avc, '') <> '' THEN "الأعضاء".avatar ELSE COALESCE(NULLIF(excluded.avatar, ''), "الأعضاء".avatar) END, fb = CASE WHEN COALESCE(excluded.fb, '') <> '' THEN excluded.fb ELSE "الأعضاء".fb END, last = excluded.last WHERE "الأعضاء".status IS NOT 'محظور'`, uid, g ? 'google' : 'facebook', fx(u.name) || 'عضو', fx(u.email), av, av, fl || '', now, now);
   if (!(r.meta && r.meta.changes)) return J({ error: 'هذا الحساب محظور' });
   return J({ token: await mkTok_(env, uid), me: await pubMe_(await mem_(env, uid)) });
@@ -831,7 +833,7 @@ async function profile_(env, p) {
   const cs = await all(env, 'SELECT * FROM "التعليقات" WHERE uid = ? ORDER BY _rowid', h), rs = await all(env, 'SELECT * FROM "التفاعلات" WHERE device = ? ORDER BY _rowid', h);
   rs.forEach(r => { k[r.reaction] = (k[r.reaction] || 0) + 1; });
   return J({ p: { code: S_(x.code), name: m.name, email: m.email, avatar: m.avatar, provider: S_(x.provider), created: S_(x.created), last: S_(x.last),
-    bio: S_(x.bio), birth: S_(x.birth), age: ageOf_(x.birth), fb: S_(x.fb), priv: privOf_(x.priv), hasAv: !!S_(x.avc),
+    bio: S_(x.bio), birth: S_(x.birth), age: ageOf_(x.birth), priv: privOf_(x.priv), hasAv: !!S_(x.avc),
     ...(STAFF_.indexOf(m.role) >= 0 ? { cn: cs.length, ok: cs.filter(r => r.status === 'معتمد').length, rn: rs.length, kinds: k } : {}),
     comments: cs.slice(-20).reverse().map(r => ({ ref: S_(r.ref), title: T[r.ref] || '', date: S_(r.date), text: S_(r.text).slice(0, 300), st: S_(r.status) })) } });
 }
@@ -1210,7 +1212,6 @@ async function friends_(env, p) {
       if (S_(row.bio) && ok('bio')) U.bio = S_(row.bio);
       if (S_(row.birth) && ok('birth')) U.birth = S_(row.birth);
       if (ageOf_(row.birth) != null && ok('age')) U.age = ageOf_(row.birth);
-      if (S_(row.fb) && ok('fb')) U.fb = S_(row.fb);
       if (S_(row.email) && ok('email')) U.email = S_(row.email);
     }
     return J({ u: U,
