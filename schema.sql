@@ -34,10 +34,17 @@ CREATE INDEX IF NOT EXISTS idx_com_ref ON "التعليقات"(ref);
 CREATE INDEX IF NOT EXISTS idx_com_uid ON "التعليقات"(uid);
 
 -- 3) الأعضاء --------------------------------------------------------------
+-- ملاحظة: الأعمدة bio..avp تُضاف تلقائياً في قاعدة قائمة عند أول استخدام (ensureMemCols_)، فلا حاجة لتنفيذ شيء يدوياً.
 CREATE TABLE IF NOT EXISTS "الأعضاء" (
   _rowid   INTEGER PRIMARY KEY AUTOINCREMENT,
   uid      TEXT NOT NULL UNIQUE,       -- 'g_<googleSub>' or 'f_<facebookId>'
   provider, name, email, avatar, role, status, created, last,
+  bio,                                 -- نبذة (حتى 200 حرف)
+  birth,                               -- تاريخ الميلاد YYYY-MM-DD
+  fb, gl,                              -- رابط فيسبوك / رابط جوجل (من نطاقاتهما فقط)
+  priv,                                -- خصوصية الحقول JSON: { email, birth, age, fb, gl, last, bio } = me | friends | all
+  avc,                                 -- الصورة التي رفعها العضو (فارغة = صورة حسابه)
+  avp,                                 -- صورة حسابه الأصلية من جوجل/فيسبوك (للاستعادة)
   code     TEXT UNIQUE                 -- 5-char code, NULL until ensureCodes_ assigns it
 );
 
