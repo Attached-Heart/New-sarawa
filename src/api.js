@@ -252,6 +252,7 @@ async function doPost(env, request) {
   const map = SUBMIT_TABLE;
   const s = (x, n) => String(x || '').slice(0, n);
   const isC = p.type === 'تعليق', A = isC ? ((await cfg_(env)).auth || {}) : {};
+  if (!isC && p.type !== 'اشتراك' && await ftOff_(env, 'submit')) return J({ error: 'استقبال المشاركات متوقف حالياً' });
   let mem = null;
   if (isC) {
     if (p.token) {
@@ -284,9 +285,9 @@ async function doPost(env, request) {
 /* ============ الأدوار ودخول الإدارة (Code-3 07-roles-login) ============ */
 const ROLES = {
   owner: ['*'],
-  chief: ['getAll', 'ver', 'stats', 'saveArticle', 'delArticle', 'setStatus', 'delRow', 'replyComment', 'upload', 'sendNotice', 'delNotice', 'fbPost', 'comList', 'comDel', 'comSet', 'comReply', 'members', 'memInfo', 'memBan', 'msgThreads', 'msgThread', 'msgReply'],
+  chief: ['getAll', 'ver', 'stats', 'saveArticle', 'delArticle', 'setStatus', 'delRow', 'replyComment', 'upload', 'sendNotice', 'delNotice', 'fbPost', 'comList', 'comDel', 'comSet', 'comReply', 'members', 'memInfo', 'memBan', 'memEdit', 'msgThreads', 'msgThread', 'msgReply'],
   editor: ['getAll', 'ver', 'saveArticle', 'upload'],
-  moderator: ['getAll', 'ver', 'setStatus', 'delRow', 'replyComment', 'comList', 'comDel', 'comSet', 'comReply', 'members', 'memInfo', 'memBan', 'msgThreads', 'msgThread', 'msgReply'],
+  moderator: ['getAll', 'ver', 'setStatus', 'delRow', 'replyComment', 'comList', 'comDel', 'comSet', 'comReply', 'members', 'memInfo', 'memBan', 'memEdit', 'msgThreads', 'msgThread', 'msgReply'],
   ads: ['getAll', 'ver', 'saveConfig', 'upload']
 };
 const S_ = x => x == null ? '' : String(x);
@@ -672,6 +673,17 @@ async function membersH_(env, p, me) {
       await run(env, 'UPDATE "الأعضاء" SET role = ? WHERE uid = ?', p.role, m.uid);
       return J({ ok: 1 });
     }
+    case 'memEdit': {
+      const m = await mem_(env, p.uid); if (!m) return J({ error: 'العضو غير موجود' });
+      if (m.role !== 'member' && me.role !== 'owner') return J({ error: 'لا يمكن تعديل عضو من فريق الإدارة' });
+      const sets = [], vals = [];
+      if (p.name !== undefined) { const nm = S_(p.name).trim().slice(0, 40); if (nm.length < 2) return J({ error: 'الاسم قصير' }); sets.push('name = ?'); vals.push(nm); }
+      if (p.bio !== undefined) { sets.push('bio = ?'); vals.push(S_(p.bio).slice(0, 300)); }
+      if (p.clearAv) sets.push("avatar = ''", "avc = ''", "avp = ''");
+      if (!sets.length) return J({ ok: 1 });
+      await run(env, 'UPDATE "الأعضاء" SET ' + sets.join(', ') + ' WHERE uid = ?', ...vals, m.uid);
+      return J({ ok: 1 });
+    }
     case 'memDel': { if (me.role !== 'owner') return J({ error: 'الحذف للمالك فقط' }); await erase_(env, p.uid); return J({ ok: 1 }); }
   }
 }
@@ -998,8 +1010,11 @@ const whoMap_ = async env => {
   for (const r of await all(env, 'SELECT uid, name, avatar, code, status FROM "الأعضاء" ORDER BY _rowid')) if (r.status !== 'محظور') { const id = await uh_(r.uid); who[id] = { id, name: S_(r.name), av: S_(r.avatar), code: S_(r.code) }; }
   return who;
 };
+/* مفتاح ميزة موقوف من لوحة التحكم (ft.<k> = 0) */
+const ftOff_ = async (env, k) => { const v = ((await cfg_(env)).ft || {})[k]; return v !== undefined && v !== '' && +v === 0; };
 async function chat_(env, p) {
   const m = await memOf_(env, p.token); if (!m) return J({ error: 'expired' });
+  if (await ftOff_(env, 'chat')) return J({ error: 'مراسلة الأعضاء متوقفة حالياً' });
   if (m.status === 'محظور') return J({ error: 'حسابك محظور من المراسلة' });
   await ensureCodes_(env);
   const me = await uh_(m.uid), peer = String(p.peer || ''), who = await whoMap_(env), on = {};
@@ -1170,6 +1185,7 @@ async function watchNotes_(env, h) {
 /* ============ الأصدقاء (Code-5 16-friends) ============ */
 async function friends_(env, p) {
   const m = await memOf_(env, p.token); if (!m) return J({ error: 'expired' });
+  if (await ftOff_(env, 'friends')) return J({ error: 'نظام الأصدقاء متوقف حالياً' });
   if (m.status === 'محظور') return J({ error: 'حسابك محظور' });
   await ensureCodes_(env);
   const me = await uh_(m.uid), peer = String(p.peer || ''), who = await whoMap_(env), on = {};
