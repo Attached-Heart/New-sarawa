@@ -591,6 +591,7 @@ async function commentsH_(env, p, me) {
 const MSG_ = 'المراسلات';
 async function erase_(env, uid) {
   const m = await mem_(env, uid); if (!m) return;
+  await ensureReq_(env);
   const h = await uh_(uid), mail = String(m.email || '').toLowerCase(), refs = new Set();
   const note = rows => rows.forEach(r => refs.add(S_(r.ref)));
   note(await all(env, 'SELECT id AS ref FROM "التفاعلات" WHERE device = ?', h));
@@ -605,7 +606,8 @@ async function erase_(env, uid) {
     D('DELETE FROM "تفعيل المراسلة" WHERE member = ?', h),
     D('DELETE FROM "حظر المراسلة" WHERE "by" = ? OR blocked = ?', h, h),
     D('DELETE FROM "متابعة المنشورات" WHERE h = ?', h),
-    D('DELETE FROM "الأصدقاء" WHERE "from" = ? OR "to" = ?', h, h)
+    D('DELETE FROM "الأصدقاء" WHERE "from" = ? OR "to" = ?', h, h),
+    D('DELETE FROM "طلبات المراسلة" WHERE "from" = ? OR "to" = ?', h, h)
   ];
   if (mail) for (const t of ['المشاركات', 'الاشتراكات']) st.push(D(`DELETE FROM "${t}" WHERE lower(CAST(contact AS TEXT)) = ?`, mail));
   /* العضو المحظور يبقى له المعرّف وحالة الحظر فقط */
@@ -752,7 +754,8 @@ async function thread_(env, uid, other) {
 }
 async function myMsgs_(env, p) {
   const m = await memOf_(env, p.token); if (!m) return J({ error: 'expired' });
-  return J({ list: await thread_(env, m.uid, 'admin') });
+  /* peek: يعرض دون تعليم رسائل الإدارة كمقروءة (للمعاينة وعدّاد الجديد) */
+  return J({ list: await thread_(env, m.uid, p.peek ? '' : 'admin') });
 }
 async function sendMsg_(env, p) {
   const m = await memOf_(env, p.token); if (!m) return J({ error: 'expired' });
@@ -785,6 +788,13 @@ async function msgH_(env, p, me) {
 }
 
 /* ============ مراسلات الأعضاء (Code-5 14-chats) ============ */
+/* طلبات المراسلة بين غير الأصدقاء: pending = بانتظار الموافقة، ok = موافَق، no = مرفوض. تُنشأ تلقائياً عند أول استخدام. */
+let reqReady_ = false;
+async function ensureReq_(env) {
+  if (reqReady_) return;
+  await run(env, 'CREATE TABLE IF NOT EXISTS "طلبات المراسلة" (_rowid INTEGER PRIMARY KEY AUTOINCREMENT, "from" TEXT NOT NULL, "to" TEXT NOT NULL, status TEXT, date TEXT, UNIQUE("from", "to"))');
+  reqReady_ = true;
+}
 const whoMap_ = async env => {
   const who = {};
   for (const r of await all(env, 'SELECT uid, name, avatar, code, status FROM "الأعضاء" ORDER BY _rowid')) if (r.status !== 'محظور') { const id = await uh_(r.uid); who[id] = { id, name: S_(r.name), av: S_(r.avatar), code: S_(r.code) }; }
@@ -795,24 +805,39 @@ async function chat_(env, p) {
   if (m.status === 'محظور') return J({ error: 'حسابك محظور من المراسلة' });
   await ensureCodes_(env);
   const me = await uh_(m.uid), peer = String(p.peer || ''), who = await whoMap_(env), on = {};
-  (await all(env, 'SELECT member FROM "تفعيل المراسلة"')).forEach(x => { on[x.member] = 1; });
+  Object.keys(who).forEach(k => { on[k] = 1; });
   const blocks = await all(env, 'SELECT "by", blocked FROM "حظر المراسلة"'), blocked = (a, b) => blocks.some(r => r.by === a && r.blocked === b);
   const CH = () => all(env, 'SELECT * FROM "رسائل الأعضاء" WHERE "from" = ? OR "to" = ? ORDER BY _rowid', me, me);
+  await ensureReq_(env);
+  const RQ = await all(env, 'SELECT * FROM "طلبات المراسلة" WHERE "from" = ? OR "to" = ?', me, me);
+  const FR = await all(env, `SELECT "from", "to" FROM "الأصدقاء" WHERE status = 'ok' AND ("from" = ? OR "to" = ?)`, me, me);
+  const rq = (a, b) => RQ.find(x => x.from === a && x.to === b);
+  /* مسموح بالمراسلة الحرة: صديق، أو طلب تمت الموافقة عليه، أو محادثة فيها رسائل من الطرفين */
+  const approved = (o, rows) => FR.some(x => x.from === o || x.to === o) || (rq(o, me) && rq(o, me).status === 'ok') || (rq(me, o) && rq(me, o).status === 'ok') || (rows.some(r => r.from === me && r.to === o) && rows.some(r => r.from === o && r.to === me));
+  const tick = r => r.from === me ? (r.seen === 'نعم' ? 'read' : r.seen === 'وصل' ? 'dlv' : 'sent') : '';
+  const setReq = (a, b, st) => run(env, `INSERT INTO "طلبات المراسلة"("from", "to", status, date) VALUES(?, ?, ?, ?) ON CONFLICT("from", "to") DO UPDATE SET status = excluded.status`, a, b, st, new Date().toISOString());
   if (p.op === 'enable') {
     if (p.on && !on[me]) await run(env, 'INSERT OR IGNORE INTO "تفعيل المراسلة"(member) VALUES(?)', me);
     if (!p.on) await run(env, 'DELETE FROM "تفعيل المراسلة" WHERE member = ?', me);
     return J({ ok: 1 });
   }
   if (p.op === 'list') {
-    const T = {};
-    (await CH()).forEach(r => {
-      if (r.from !== me && r.to !== me) return;
+    const rowsAll = await CH(), T = {};
+    if (rowsAll.some(r => r.to === me && !r.seen)) await run(env, `UPDATE "رسائل الأعضاء" SET seen = 'وصل' WHERE "to" = ? AND (seen IS NULL OR seen = '')`, me);
+    rowsAll.forEach(r => {
       const o = r.from === me ? r.to : r.from; if (!who[o]) return;
       const t = T[o] || (T[o] = Object.assign({ unread: 0 }, who[o]));
-      t.last = S_(r.text).slice(0, 60); t.date = S_(r.date);
-      if (r.to === me && !r.seen) t.unread++;
+      t.last = S_(r.text).slice(0, 60); t.date = S_(r.date); t.mine = r.from === me ? 1 : 0; t.tick = tick(r);
+      if (r.to === me && r.seen !== 'نعم') t.unread++;
     });
-    return J({ on: !!on[me], list: Object.values(T).sort((a, b) => String(b.date).localeCompare(String(a.date))) });
+    const list = [];
+    Object.values(T).forEach(t => {
+      if (approved(t.id, rowsAll)) t.st = 'ok';
+      else if (rowsAll.some(r => r.from === t.id && r.to === me)) { const q = rq(t.id, me); if (q && q.status === 'no') return; t.st = 'req'; }
+      else t.st = 'wait';
+      list.push(t);
+    });
+    return J({ on: true, list: list.sort((a, b) => String(b.date).localeCompare(String(a.date))) });
   }
   if (p.op === 'find') {
     const q = String(p.q || '').trim().toLowerCase();
@@ -822,9 +847,12 @@ async function chat_(env, p) {
   if (!who[peer] || peer === me) return J({ error: 'العضو غير متاح' });
   if (p.op === 'open') {
     const rows = (await CH()).filter(r => (r.from === me && r.to === peer) || (r.from === peer && r.to === me));
-    const list = rows.map(r => ({ mine: r.from === me, text: S_(r.text), date: S_(r.date) })).slice(-100);
-    if (rows.some(r => r.to === me && !r.seen)) await run(env, `UPDATE "رسائل الأعضاء" SET seen = 'نعم' WHERE "from" = ? AND "to" = ? AND (seen IS NULL OR seen = '')`, peer, me);
-    return J({ peer: who[peer], blocked: blocked(me, peer), list });
+    const ok = approved(peer, rows), st = ok ? 'ok' : rows.some(r => r.from === peer && r.to === me) ? 'req' : 'wait';
+    const list = rows.map(r => ({ mine: r.from === me, text: S_(r.text), date: S_(r.date), tick: tick(r) })).slice(-100);
+    /* القراءة تُسجَّل بعد الموافقة فقط؛ الطلب غير المقبول يظهر كـ"وصلت" */
+    if (ok) { if (rows.some(r => r.to === me && r.seen !== 'نعم')) await run(env, `UPDATE "رسائل الأعضاء" SET seen = 'نعم' WHERE "from" = ? AND "to" = ? AND (seen IS NULL OR seen <> 'نعم')`, peer, me); }
+    else if (rows.some(r => r.to === me && !r.seen)) await run(env, `UPDATE "رسائل الأعضاء" SET seen = 'وصل' WHERE "from" = ? AND "to" = ? AND (seen IS NULL OR seen = '')`, peer, me);
+    return J({ peer: who[peer], blocked: blocked(me, peer), st, list });
   }
   if (p.op === 'block') {
     await run(env, 'DELETE FROM "حظر المراسلة" WHERE "by" = ? AND blocked = ?', me, peer);
@@ -845,10 +873,18 @@ async function chat_(env, p) {
     const t = clean_(p.text); if (!t) return J({ error: 'اكتب رسالتك أولاً' });
     if (!on[me] || !on[peer]) return J({ error: 'المراسلة غير مفعّلة لدى أحد الطرفين' });
     if (blocked(me, peer) || blocked(peer, me)) return J({ error: 'لا يمكن إرسال رسالة لهذا العضو' });
+    const prs = (await CH()).filter(r => (r.from === me && r.to === peer) || (r.from === peer && r.to === me));
+    if (!approved(peer, prs)) {
+      if (prs.some(r => r.from === peer && r.to === me)) await setReq(peer, me, 'ok');          /* الرد على طلب = موافقة */
+      else if (prs.some(r => r.from === me && r.to === peer)) return J({ error: 'بانتظار موافقة العضو على المراسلة' });
+      else await setReq(me, peer, 'pending');                                                     /* أول رسالة لغير صديق = طلب */
+    }
     if (!await claim_(env, 'ch_' + me, 5)) return J({ error: 'انتظر ثواني قبل الإرسال' });
     await run(env, 'INSERT INTO "رسائل الأعضاء"("from", "to", text, date, seen) VALUES(?, ?, ?, ?, ?)', me, peer, t, new Date().toISOString(), '');
     return J({ ok: 1 });
   }
+  if (p.op === 'reqok') { await setReq(peer, me, 'ok'); return J({ ok: 1 }); }
+  if (p.op === 'reqno') { await setReq(peer, me, 'no'); return J({ ok: 1 }); }
   return J({ error: 'bad request' });
 }
 
@@ -884,7 +920,7 @@ async function friends_(env, p) {
   if (m.status === 'محظور') return J({ error: 'حسابك محظور' });
   await ensureCodes_(env);
   const me = await uh_(m.uid), peer = String(p.peer || ''), who = await whoMap_(env), on = {};
-  (await all(env, 'SELECT member FROM "تفعيل المراسلة"')).forEach(x => { on[x.member] = 1; });
+  Object.keys(who).forEach(k => { on[k] = 1; });
   const blocks = await all(env, 'SELECT "by", blocked FROM "حظر المراسلة"'), blocked = (a, b) => blocks.some(r => (r.by === a && r.blocked === b) || (r.by === b && r.blocked === a));
   const all_ = await all(env, 'SELECT * FROM "الأصدقاء" ORDER BY _rowid'), pair = x => (x.from === me && x.to === peer) || (x.from === peer && x.to === me);
   const friendsOf = u => all_.filter(x => x.status === 'ok' && (x.from === u || x.to === u)).map(x => x.from === u ? x.to : x.from);
@@ -898,7 +934,7 @@ async function friends_(env, p) {
   if (p.op === 'notes') {
     const L = incoming.map(u => ({ text: 'طلب صداقة من ' + u.name, go: 'friends' }));
     all_.filter(x => x.from === me && x.status === 'ok' && who[x.to]).slice(-5).forEach(x => L.push({ text: who[x.to].name + ' صديقك الآن', go: 'friends' }));
-    if ((await all(env, `SELECT "from" FROM "رسائل الأعضاء" WHERE "to" = ? AND (seen IS NULL OR seen = '')`, me)).some(x => who[x.from])) L.push({ text: 'لديك رسائل جديدة من الأعضاء', go: 'chats' });
+    if ((await all(env, `SELECT "from" FROM "رسائل الأعضاء" WHERE "to" = ? AND (seen IS NULL OR seen <> 'نعم')`, me)).some(x => who[x.from])) L.push({ text: 'لديك رسائل جديدة من الأعضاء', go: 'chats' });
     if (await one(env, `SELECT 1 AS x FROM "المراسلات" WHERE uid = ? AND "from" = 'admin' AND (seen IS NULL OR seen = '') LIMIT 1`, S_(m.uid))) L.push({ text: 'لديك رد جديد من الإدارة', go: 'messages' });
     const tag = '@' + m.name, A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', mine = S_((await one(env, 'SELECT code FROM "الأعضاء" WHERE uid = ?', m.uid) || {}).code);
     const dec = t => { const out = []; String(t).replace(/\u2060([\u200b\u200c]{25})/g, (_, z) => { let c = ''; for (let i = 0; i < 25; i += 5) { let v = 0; for (let k = 0; k < 5; k++) v = v * 2 + (z.charAt(i + k) === '\u200c' ? 1 : 0); c += A.charAt(v); } out.push(c); return ''; }); return out; };
