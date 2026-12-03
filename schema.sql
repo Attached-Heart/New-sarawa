@@ -103,7 +103,10 @@ CREATE INDEX IF NOT EXISTS idx_msg_uid ON "المراسلات"(uid);
 
 CREATE TABLE IF NOT EXISTS "رسائل الأعضاء" (
   _rowid INTEGER PRIMARY KEY AUTOINCREMENT,
-  "from", "to", text, date, seen
+  "from", "to", text, date, seen,
+  rx,   -- تفاعلات JSON: { handle: emoji }
+  rp,   -- _rowid للرسالة المردود عليها
+  ed    -- وقت التعديل (NULL = لم تُعدَّل)
 );
 CREATE INDEX IF NOT EXISTS idx_chat_from ON "رسائل الأعضاء"("from");
 CREATE INDEX IF NOT EXISTS idx_chat_to   ON "رسائل الأعضاء"("to");
