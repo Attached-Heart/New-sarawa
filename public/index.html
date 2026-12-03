@@ -620,7 +620,7 @@ const SCR={},lsc=u=>SCR[u]||(SCR[u]=new Promise((ok,no)=>{const e=document.creat
 let GOK=0,FBOK=0;
 async function gInit(){try{await lsc("https://accounts.google.com/gsi/client");if(!GOK){google.accounts.id.initialize({client_id:AU().google,callback:r=>uAuth({action:"authGoogle",cred:r.credential})});GOK=1}const e=$("#gb");if(e)google.accounts.id.renderButton(e,{theme:"outline",size:"large",shape:"pill",text:"continue_with",locale:"ar",width:Math.min(300,innerWidth-80)})}catch(x){const r=$("#ur");r&&stt(r,"er","تعذر تحميل تسجيل دخول جوجل، تحقق من الإنترنت")}}
 async function fbLoad(){try{await lsc("https://connect.facebook.net/ar_AR/sdk.js");if(!FBOK){FB.init({appId:AU().fb,cookie:false,xfbml:false,version:"v25.0"});FBOK=1}}catch(x){}}
-function fbGo(){if(!FBOK||!window.FB){tst("جارٍ تحميل فيسبوك، حاول بعد لحظة");fbLoad();return}FB.login(r=>{if(r.authResponse)uAuth({action:"authFb",token:r.authResponse.accessToken});else tst("تم إلغاء الدخول")},{scope:"public_profile,email,user_link"})}
+function fbGo(){if(!FBOK||!window.FB){tst("جارٍ تحميل فيسبوك، حاول بعد لحظة");fbLoad();return}FB.login(r=>{if(r.authResponse)uAuth({action:"authFb",token:r.authResponse.accessToken});else tst("تم إلغاء الدخول")},{scope:"public_profile,email"})}
 async function uAuth(p){const r=$("#ur");r&&stt(r,"",WAIT);const j=await post(p);if(j.token)setU(j);else{const m=j.error||"تعذر تسجيل الدخول";r?stt(r,"er",esc(m)):tst(m)}}
 /* ===== الأصدقاء والإشارات والإشعارات ===== */
 const frApi=d=>chApi({action:"friends",...d});
@@ -825,10 +825,10 @@ if(PF&&PFT===USER.token)pfDraw();else b.innerHTML='<p class="mu">جارٍ تحم
 const t=USER.token;let j;try{j=await post({action:"profile",token:t})}catch(e){j={}}
 if(!USER||USER.token!==t)return;if(j.error==="expired"){uOut(1);return}
 if(j.p){PF=j.p;PFT=t;pfDraw()}else if($("#pf")&&!(PF&&PFT===t))$("#pf").innerHTML='<div class="note"><p>تعذر تحميل الملف. تحقق من الإنترنت.</p><button class="btn g" onclick="pfLoad()">إعادة المحاولة</button></div>'}
-const PFPV=[["me","أنا فقط"],["friends","الأصدقاء"],["all","كل الأعضاء"]],PFL=[["bio","النبذة"],["email","البريد الإلكتروني"],["birth","تاريخ الميلاد"],["age","العمر"],["fb","زر فيسبوك"],["last","آخر ظهور"]];
+const PFPV=[["me","أنا فقط"],["friends","الأصدقاء"],["all","كل الأعضاء"]],PFL=[["bio","النبذة"],["email","البريد الإلكتروني"],["birth","تاريخ الميلاد"],["age","العمر"],["last","آخر ظهور"]];
 const pfDate=x=>{const d=new Date(String(x)+"T00:00:00");return isNaN(d)?esc(x):d.toLocaleDateString("ar-EG",{day:"numeric",month:"long",year:"numeric"})};
 const pfAge=x=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(x||"");if(!m)return null;const n=new Date();let a=n.getFullYear()-(+m[1]);if(n.getMonth()+1<+m[2]||(n.getMonth()+1===+m[2]&&n.getDate()<+m[3]))a--;return a};
-const fbBtn=u=>/^https:\/\//.test(u||"")?`<a class="btn fbb" href="${esc(u)}" target="_blank" rel="noopener noreferrer nofollow">فيسبوك</a>`:"";
+const FBL=0,fbBtn=u=>FBL&&/^https:\/\//.test(u||"")?`<a class="btn fbb" href="${esc(u)}" target="_blank" rel="noopener noreferrer nofollow">فيسبوك</a>`:"";
 const pfLink=u=>/^https:\/\//.test(u||"")?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer nofollow">فتح الرابط ↗</a>`:"";
 const puInfo=u=>{const R=[];if(u.age!=null)R.push(["العمر",(+u.age).toLocaleString("ar-EG")+" سنة"]);if(u.birth)R.push(["تاريخ الميلاد",pfDate(u.birth)]);if(u.email)R.push(["البريد",`<span dir="ltr">${esc(u.email)}</span>`]);return R.length?`<div class="pcd"><dl class="pfd">${R.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl></div>`:""};
 function pfUpd(me){if(me){USER={...USER,...me};ls("sr_u",USER);uBtn()}}
