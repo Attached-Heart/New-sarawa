@@ -727,7 +727,7 @@ async function memLogin_(env, p) {
   /* إدراج أو تحديث بعبارة واحدة؛ المحظور لا يُحدَّث فيرجع changes = 0 */
   await ensureMemCols_(env);
   const fl = u.link ? cleanLink_(u.link, FB_HOSTS_) : '';
-  const r = await run(env, `INSERT INTO "الأعضاء"(uid, provider, name, email, avatar, avp, fb, role, status, created, last) VALUES(?, ?, ?, ?, ?, ?, ?, 'member', 'نشط', ?, ?) ON CONFLICT(uid) DO UPDATE SET avp = COALESCE(NULLIF(excluded.avp, ''), "الأعضاء".avp), avatar = CASE WHEN COALESCE("الأعضاء".avc, '') <> '' THEN "الأعضاء".avatar ELSE COALESCE(NULLIF(excluded.avatar, ''), "الأعضاء".avatar) END, fb = COALESCE(NULLIF("الأعضاء".fb, ''), excluded.fb), last = excluded.last WHERE "الأعضاء".status IS NOT 'محظور'`, uid, g ? 'google' : 'facebook', fx(u.name) || 'عضو', fx(u.email), av, av, fl || '', now, now);
+  const r = await run(env, `INSERT INTO "الأعضاء"(uid, provider, name, email, avatar, avp, fb, role, status, created, last) VALUES(?, ?, ?, ?, ?, ?, ?, 'member', 'نشط', ?, ?) ON CONFLICT(uid) DO UPDATE SET avp = COALESCE(NULLIF(excluded.avp, ''), "الأعضاء".avp), avatar = CASE WHEN COALESCE("الأعضاء".avc, '') <> '' THEN "الأعضاء".avatar ELSE COALESCE(NULLIF(excluded.avatar, ''), "الأعضاء".avatar) END, fb = CASE WHEN COALESCE(excluded.fb, '') <> '' THEN excluded.fb ELSE "الأعضاء".fb END, last = excluded.last WHERE "الأعضاء".status IS NOT 'محظور'`, uid, g ? 'google' : 'facebook', fx(u.name) || 'عضو', fx(u.email), av, av, fl || '', now, now);
   if (!(r.meta && r.meta.changes)) return J({ error: 'هذا الحساب محظور' });
   return J({ token: await mkTok_(env, uid), me: await pubMe_(await mem_(env, uid)) });
 }
@@ -785,9 +785,7 @@ async function saveProfile_(env, p) {
   await ensureMemCols_(env);
   const x = await one(env, 'SELECT * FROM "الأعضاء" WHERE uid = ?', String(m.uid)); if (!x) return J({ error: 'expired' });
   const has = k => p[k] !== undefined && p[k] !== null;
-  const name = String(has('name') ? p.name : m.name).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g, '').replace(/\s+/g, ' ').trim();
-  if (name.length < 2 || name.length > 40) return J({ error: 'الاسم من حرفين إلى 40 حرفاً' });
-  if (name !== m.name && STAFF_.indexOf(m.role) < 0 && /(admin|[إا]دار[ةه]|المجلة)/i.test(name)) return J({ error: 'هذا الاسم غير متاح، اختر اسماً آخر' });
+  const name = m.name;   /* الاسم مقفل: لا يتغير من تعديل الملف الشخصي */
   const bio = has('bio') ? String(p.bio).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, 200) : S_(x.bio);
   let birth = has('birth') ? String(p.birth).trim() : S_(x.birth);
   if (birth) {
@@ -795,9 +793,7 @@ async function saveProfile_(env, p) {
     const ok = d && d.getUTCFullYear() === +mm[1] && d.getUTCMonth() === +mm[2] - 1 && d.getUTCDate() === +mm[3], age = ok ? ageOf_(birth) : -1;
     if (!ok || age < 13 || age > 110) return J({ error: 'تاريخ الميلاد غير صحيح' });
   }
-  const fb = has('fb') ? cleanLink_(p.fb, FB_HOSTS_) : S_(x.fb), gl = has('gl') ? cleanLink_(p.gl, GL_HOSTS_) : S_(x.gl);
-  if (fb === null) return J({ error: 'رابط فيسبوك غير صحيح، يجب أن يكون من facebook.com' });
-  if (gl === null) return J({ error: 'رابط جوجل غير صحيح، يجب أن يكون من google.com' });
+  const fb = S_(x.fb), gl = S_(x.gl);   /* رابط فيسبوك يُضاف تلقائياً عند الدخول، ولا يُعدَّل من هنا */
   const cur = privOf_(x.priv), pr = {}, inP = p.priv && typeof p.priv === 'object' ? p.priv : {};
   Object.keys(PRIV_DEF_).forEach(k => { pr[k] = PRIV_LV_.indexOf(inP[k]) >= 0 ? inP[k] : cur[k]; });
   if (!await claim_(env, 'pf_' + m.uid, 3)) return J({ error: 'انتظر ثواني قبل الحفظ مرة أخرى' });
@@ -835,7 +831,7 @@ async function profile_(env, p) {
   const cs = await all(env, 'SELECT * FROM "التعليقات" WHERE uid = ? ORDER BY _rowid', h), rs = await all(env, 'SELECT * FROM "التفاعلات" WHERE device = ? ORDER BY _rowid', h);
   rs.forEach(r => { k[r.reaction] = (k[r.reaction] || 0) + 1; });
   return J({ p: { code: S_(x.code), name: m.name, email: m.email, avatar: m.avatar, provider: S_(x.provider), created: S_(x.created), last: S_(x.last),
-    bio: S_(x.bio), birth: S_(x.birth), age: ageOf_(x.birth), fb: S_(x.fb), gl: S_(x.gl), priv: privOf_(x.priv), hasAv: !!S_(x.avc),
+    bio: S_(x.bio), birth: S_(x.birth), age: ageOf_(x.birth), fb: S_(x.fb), priv: privOf_(x.priv), hasAv: !!S_(x.avc),
     ...(STAFF_.indexOf(m.role) >= 0 ? { cn: cs.length, ok: cs.filter(r => r.status === 'معتمد').length, rn: rs.length, kinds: k } : {}),
     comments: cs.slice(-20).reverse().map(r => ({ ref: S_(r.ref), title: T[r.ref] || '', date: S_(r.date), text: S_(r.text).slice(0, 300), st: S_(r.status) })) } });
 }
@@ -976,6 +972,13 @@ async function ensureReq_(env) {
   await run(env, 'CREATE TABLE IF NOT EXISTS "طلبات المراسلة" (_rowid INTEGER PRIMARY KEY AUTOINCREMENT, "from" TEXT NOT NULL, "to" TEXT NOT NULL, status TEXT, date TEXT, UNIQUE("from", "to"))');
   reqReady_ = true;
 }
+/* إعدادات المحادثة لكل عضو: pin = تثبيت، arch = وقت الأرشفة (تعود للقائمة عند وصول رسالة جديدة)، rs = تقييد. تُنشأ تلقائياً عند أول استخدام. */
+let csetReady_ = false;
+async function ensureCs_(env) {
+  if (csetReady_) return;
+  await run(env, 'CREATE TABLE IF NOT EXISTS "إعدادات المحادثات" (_rowid INTEGER PRIMARY KEY AUTOINCREMENT, me TEXT NOT NULL, peer TEXT NOT NULL, pin TEXT, arch TEXT, rs TEXT, UNIQUE(me, peer))');
+  csetReady_ = true;
+}
 /* أعمدة جديدة في رسائل الأعضاء: rx = تفاعلات JSON، rp = رقم الرسالة المردود عليها، ed = وقت التعديل. تُضاف تلقائيًّا مرة واحدة. */
 let msgCols_ = false;
 async function ensureMsgCols_(env) {
@@ -1016,21 +1019,29 @@ async function chat_(env, p) {
   }
   if (p.op === 'list') {
     const rowsAll = await CH(), T = {};
+    await ensureCs_(env);
+    const CS = {}; (await all(env, 'SELECT * FROM "إعدادات المحادثات" WHERE me = ?', me)).forEach(r => { CS[r.peer] = r; });
     if (rowsAll.some(r => r.to === me && !r.seen)) await run(env, `UPDATE "رسائل الأعضاء" SET seen = 'وصل' WHERE "to" = ? AND (seen IS NULL OR seen = '')`, me);
     rowsAll.forEach(r => {
       const o = r.from === me ? r.to : r.from; if (!who[o]) return;
       const t = T[o] || (T[o] = Object.assign({ unread: 0 }, who[o]));
       t.last = (S_(r.text) || (r.md ? mdLbl_(r.md) : '')).slice(0, 60); t.date = S_(r.date); t.mine = r.from === me ? 1 : 0; t.tick = tick(r);
-      if (r.to === me && r.seen !== 'نعم') t.unread++;
+      if (r.to === me) { t.inAt = S_(r.date); if (r.seen !== 'نعم') t.unread++; }
     });
     const list = [];
     Object.values(T).forEach(t => {
+      const cs = CS[t.id] || {};
+      if (cs.pin) t.pin = 1;
+      if (cs.arch && String(t.inAt || '') <= String(cs.arch)) t.arch = 1;
+      if (cs.rs) { t.rs = 1; t.unread = 0; }
+      if (blocked(me, t.id)) t.blk = 1;
+      delete t.inAt;
       if (approved(t.id, rowsAll)) t.st = 'ok';
       else if (rowsAll.some(r => r.from === t.id && r.to === me)) { const q = rq(t.id, me); if (q && q.status === 'no') return; t.st = 'req'; }
       else t.st = 'wait';
       list.push(t);
     });
-    return J({ on: true, list: list.sort((a, b) => String(b.date).localeCompare(String(a.date))) });
+    return J({ on: true, list: list.sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || String(b.date).localeCompare(String(a.date))) });
   }
   if (p.op === 'find') {
     const q = String(p.q || '').trim().toLowerCase();
@@ -1040,6 +1051,8 @@ async function chat_(env, p) {
   if (!who[peer] || peer === me) return J({ error: 'العضو غير متاح' });
   if (p.op === 'open') {
     const rows = (await CH()).filter(r => (r.from === me && r.to === peer) || (r.from === peer && r.to === me));
+    await ensureCs_(env);
+    const restricted = !!(await one(env, `SELECT 1 AS x FROM "إعدادات المحادثات" WHERE me = ? AND peer = ? AND rs = '1'`, me, peer));
     const ok = approved(peer, rows), st = ok ? 'ok' : rows.some(r => r.from === peer && r.to === me) ? 'req' : 'wait';
     const byId = {}; rows.forEach(r => { byId[r._rowid] = r; });
     const list = rows.map(r => {
@@ -1052,7 +1065,7 @@ async function chat_(env, p) {
       return o;
     }).slice(-100);
     /* القراءة تُسجَّل بعد الموافقة فقط؛ الطلب غير المقبول يظهر كـ"وصلت" */
-    if (ok) { if (rows.some(r => r.to === me && r.seen !== 'نعم')) await run(env, `UPDATE "رسائل الأعضاء" SET seen = 'نعم' WHERE "from" = ? AND "to" = ? AND (seen IS NULL OR seen <> 'نعم')`, peer, me); }
+    if (ok && !restricted) { if (rows.some(r => r.to === me && r.seen !== 'نعم')) await run(env, `UPDATE "رسائل الأعضاء" SET seen = 'نعم' WHERE "from" = ? AND "to" = ? AND (seen IS NULL OR seen <> 'نعم')`, peer, me); }
     else if (rows.some(r => r.to === me && !r.seen)) await run(env, `UPDATE "رسائل الأعضاء" SET seen = 'وصل' WHERE "from" = ? AND "to" = ? AND (seen IS NULL OR seen = '')`, peer, me);
     const showLast = STAFF_.indexOf(m.role) >= 0 || FR.some(x => x.from === peer || x.to === peer);   /* آخر ظهور: أصدقاء وإدارة فقط */
     return J({ peer: showLast ? Object.assign({}, who[peer], { last: await lastOf_(env, peer) }) : who[peer], blocked: blocked(me, peer), st, list });
@@ -1060,6 +1073,21 @@ async function chat_(env, p) {
   if (p.op === 'block') {
     await run(env, 'DELETE FROM "حظر المراسلة" WHERE "by" = ? AND blocked = ?', me, peer);
     if (p.on) await run(env, 'INSERT OR IGNORE INTO "حظر المراسلة"("by", blocked) VALUES(?, ?)', me, peer);
+    return J({ ok: 1 });
+  }
+  if (p.op === 'cset') {
+    const k = ({ pin: 'pin', arch: 'arch', rs: 'rs' })[p.k]; if (!k) return J({ error: 'bad request' });
+    await ensureCs_(env);
+    await run(env, 'INSERT OR IGNORE INTO "إعدادات المحادثات"(me, peer) VALUES(?, ?)', me, peer);
+    await run(env, 'UPDATE "إعدادات المحادثات" SET ' + k + ' = ? WHERE me = ? AND peer = ?', p.on ? (k === 'arch' ? new Date().toISOString() : '1') : '', me, peer);
+    return J({ ok: 1 });
+  }
+  if (p.op === 'mkread') {
+    const rows = (await CH()).filter(r => (r.from === me && r.to === peer) || (r.from === peer && r.to === me));
+    if (!approved(peer, rows)) return J({ error: 'وافق على طلب المراسلة أولاً' });
+    await ensureCs_(env);
+    if (!(await one(env, `SELECT 1 AS x FROM "إعدادات المحادثات" WHERE me = ? AND peer = ? AND rs = '1'`, me, peer)))
+      await run(env, `UPDATE "رسائل الأعضاء" SET seen = 'نعم' WHERE "from" = ? AND "to" = ? AND (seen IS NULL OR seen <> 'نعم')`, peer, me);
     return J({ ok: 1 });
   }
   if (p.op === 'report') {
@@ -1156,7 +1184,9 @@ async function friends_(env, p) {
   if (p.op === 'notes') {
     const L = incoming.map(u => ({ text: 'طلب صداقة من ' + u.name, go: 'friends' }));
     all_.filter(x => x.from === me && x.status === 'ok' && who[x.to]).slice(-5).forEach(x => L.push({ text: who[x.to].name + ' صديقك الآن', go: 'friends' }));
-    if ((await all(env, `SELECT "from" FROM "رسائل الأعضاء" WHERE "to" = ? AND (seen IS NULL OR seen <> 'نعم')`, me)).some(x => who[x.from])) L.push({ text: 'لديك رسائل جديدة من الأعضاء', go: 'chats' });
+    await ensureCs_(env);
+    const RS_ = {}; (await all(env, `SELECT peer FROM "إعدادات المحادثات" WHERE me = ? AND rs = '1'`, me)).forEach(r => { RS_[r.peer] = 1; });
+    if ((await all(env, `SELECT "from" FROM "رسائل الأعضاء" WHERE "to" = ? AND (seen IS NULL OR seen <> 'نعم')`, me)).some(x => who[x.from] && !RS_[x.from])) L.push({ text: 'لديك رسائل جديدة من الأعضاء', go: 'chats' });
     if (await one(env, `SELECT 1 AS x FROM "المراسلات" WHERE uid = ? AND "from" = 'admin' AND (seen IS NULL OR seen = '') LIMIT 1`, S_(m.uid))) L.push({ text: 'لديك رد جديد من الإدارة', go: 'messages' });
     const tag = '@' + m.name, A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', mine = S_((await one(env, 'SELECT code FROM "الأعضاء" WHERE uid = ?', m.uid) || {}).code);
     const dec = t => { const out = []; String(t).replace(/\u2060([\u200b\u200c]{25})/g, (_, z) => { let c = ''; for (let i = 0; i < 25; i += 5) { let v = 0; for (let k = 0; k < 5; k++) v = v * 2 + (z.charAt(i + k) === '\u200c' ? 1 : 0); c += A.charAt(v); } out.push(c); return ''; }); return out; };
@@ -1181,7 +1211,6 @@ async function friends_(env, p) {
       if (S_(row.birth) && ok('birth')) U.birth = S_(row.birth);
       if (ageOf_(row.birth) != null && ok('age')) U.age = ageOf_(row.birth);
       if (S_(row.fb) && ok('fb')) U.fb = S_(row.fb);
-      if (S_(row.gl) && ok('gl')) U.gl = S_(row.gl);
       if (S_(row.email) && ok('email')) U.email = S_(row.email);
     }
     return J({ u: U,
