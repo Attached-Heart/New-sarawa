@@ -278,6 +278,7 @@ body.chp{background:color-mix(in srgb,var(--cm,var(--pri)) 7%,var(--bg))}body.ch
 .kids.flat>.cth::before,.kids.flat>.cth::after{display:none}
 .cth>[id^=rf-]:not(:empty){margin-inline-start:46px}
 </style>
+<style id="ux3">.ann{padding:9px 14px;text-align:center;font:700 14px Cairo,sans-serif;color:#fff}.ann.info{background:#1f6fb2}.ann.warn{background:#b7791f}.ann.ok{background:#2e7d32}.ann a{color:#fff;text-decoration:underline}#mt{position:fixed;inset:0;z-index:300;background:var(--bg);display:grid;place-items:center;text-align:center;padding:24px}#mt h1{margin-bottom:10px}.noinst #inst{display:none!important}</style>
 </head>
 <body>
 <div class="top"><div class="wrap">
@@ -320,6 +321,7 @@ let DATA=[],Q="",PRE="",SF={i:-1};
 const $=x=>document.querySelector(x),app=$("#app");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=s=>String(s||"").replace(/[\u064B-\u065F\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").toLowerCase().trim();
+const FT=k=>{const v=(CFG.ft||{})[k];return v===undefined||v===""||+v!==0},SH=n=>(CFG.hid||[]).includes(n),OFFM='<div class="note" style="text-align:center"><p>هذه الميزة متوقفة مؤقتًا من إدارة المجلة.</p><a class="btn" href="#home">الرئيسية</a></div>';
 const flag=v=>/^(1|true|yes|نعم)$/i.test(String(v??"").trim());
 const img=u=>/^https:\/\//.test(u||"")?esc(u):"";
 const fmt=d=>{const t=new Date(d);return isNaN(t)?esc(d):t.toLocaleDateString("ar-EG",{year:"numeric",month:"long",day:"numeric"})};
@@ -368,13 +370,13 @@ article(id){
  const sv=saved().includes(String(a.id));
  const tags=String(a.tags||"").split(/[,،]/).map(x=>x.trim()).filter(Boolean);
  const rel=DATA.filter(x=>x.id!=a.id&&norm(x.section)===norm(a.section)).slice(0,3);
- return`<article class="art"><div id="rp" aria-hidden="true"></div><div class="tools"><button class="ib" onclick="history.length>1?history.back():location.hash='home'">رجوع</button></div>${a.author?`<div class="au">${a.acode?`<a class="av" href="#u-${esc(a.acode)}" aria-label="${esc(a.author)}">${avH({av:a.aav,name:a.author})}</a><a class="aun" href="#u-${esc(a.acode)}">${esc(a.author)}</a> <button class="ib" onclick="auFriend('${esc(a.acode)}')">+ صديق</button>`:`<span class="av">${avH({av:a.aav,name:a.author})}</span><span class="aun">${esc(a.author)}</span>`}</div>`:""}<div class="th"><h1>${esc(a.title)}</h1><details class="am"><summary aria-label="خيارات المنشور">⋮</summary><button onclick="amc(this);bk('${esc(a.id)}')">${sv?"إلغاء حفظ المنشور":"حفظ المنشور"}</button><button onclick="amc(this);rpArt('${esc(a.id)}')">إبلاغ عن المنشور</button><button onclick="amc(this);pwToggle('${esc(a.id)}')">${(ls("pw")||[]).includes(String(a.id))?"إيقاف الإشعارات بهذا المنشور":"إشعارات بهذا المنشور"}</button><button onclick="amc(this);cp(location.href.split('#')[0]+'#a-${esc(a.id)}')">نسخ الرابط</button><button onclick="amc(this);navigator.share?nsh():shr()">مشاركة</button></details></div>${(setTimeout(()=>pwSeen(a.id)),"")}<div class="meta"><span>${tm(a.date)}</span></div>
+ return`<article class="art"><div id="rp" aria-hidden="true"></div><div class="tools"><button class="ib" onclick="history.length>1?history.back():location.hash='home'">رجوع</button></div>${a.author&&FT("authorBox")?`<div class="au">${a.acode?`<a class="av" href="#u-${esc(a.acode)}" aria-label="${esc(a.author)}">${avH({av:a.aav,name:a.author})}</a><a class="aun" href="#u-${esc(a.acode)}">${esc(a.author)}</a> <button class="ib" onclick="auFriend('${esc(a.acode)}')">+ صديق</button>`:`<span class="av">${avH({av:a.aav,name:a.author})}</span><span class="aun">${esc(a.author)}</span>`}</div>`:""}<div class="th"><h1>${esc(a.title)}</h1>${FT("postMenu")?`<details class="am"><summary aria-label="خيارات المنشور">⋮</summary><button onclick="amc(this);bk('${esc(a.id)}')">${sv?"إلغاء حفظ المنشور":"حفظ المنشور"}</button><button onclick="amc(this);rpArt('${esc(a.id)}')">إبلاغ عن المنشور</button><button onclick="amc(this);pwToggle('${esc(a.id)}')">${(ls("pw")||[]).includes(String(a.id))?"إيقاف الإشعارات بهذا المنشور":"إشعارات بهذا المنشور"}</button><button onclick="amc(this);cp(location.href.split('#')[0]+'#a-${esc(a.id)}')">نسخ الرابط</button><button onclick="amc(this);navigator.share?nsh():shr()">مشاركة</button></details>`:""}</div>${(setTimeout(()=>pwSeen(a.id)),"")}<div class="meta"><span>${tm(a.date)}</span></div>
  ${admBar(a)}
  ${img(a.img)?`<figure><img src="${th(a.img,1200)}" alt="${esc(a.title)}" fetchpriority="high" decoding="async"></figure>`:""}<div class="rich">${rich(a.body)}</div>
 ${tags.length?`<div class="chips">${tags.map(x=>`<a class="chip" href="#search" onclick="Q='${esc(x).replace(/'/g,"")}'">#${esc(x)}</a>`).join("")}</div>`:""}
 <div id="rx" data-id="${esc(a.id)}">${rxH(a.id)}</div>
 ${flag(CFG.comments)?'<div id="cmx"><div id="cl"></div><div id="cr" role="status"></div><div id="cf"></div></div>':""}
-${adSlot("article")}${rel.length?`<h2 class="h">اقرأ أيضاً</h2>${grid(rel)}`:""}</article>`},
+${adSlot("article")}${rel.length&&FT("related")?`<h2 class="h">اقرأ أيضاً</h2>${grid(rel)}`:""}</article>`},
 search(){return`<h1>نتائج البحث</h1><div id="res" style="margin-top:12px"></div>`},
 saved(){const s=saved();return`<h1>المحفوظات</h1><div style="height:12px"></div>`+grid(DATA.filter(a=>s.includes(String(a.id))))},
 submit(){return`${(SFL=[],"")}<h1>أرسل مشاركتك</h1><p>خبر، مناسبة، صورة، إعلان، ترشيح شخصية، اقتراح، تصحيح أو بلاغ. سنراجعها قبل النشر.</p>
@@ -440,7 +442,7 @@ function route(){
  document.body.classList.toggle("gate",!USER);{const c=/^#(chat-|messages$)/.test(location.hash);document.body.classList.toggle("chp",c);if(!c)document.body.style.removeProperty("--cm")}
  const h=location.hash.slice(1)||"home";let k=h,v;
  if(/^s-\d+$/.test(h)){k="section";v=+h.slice(2)}else if(h.startsWith("a-")){k="article";v=h.slice(2)}else if(h.startsWith("n-")){k="anotice";v=h.slice(2)}
- if(!USER){gate();return}if(h.startsWith("u-")){app.innerHTML='<div id="pu"></div>';puLoad(h.slice(2))}else if(h==="friends"){app.innerHTML='<div id="fr"></div>';frLoad()}else if(h==="chats"||h.startsWith("chat-")){if(!$("#ch")||$("#ch").dataset.h!==h){app.innerHTML='<div id="ch"></div>';$("#ch").dataset.h=h;chLoad(h)}}else if(h==="messages"){if(!$("#mg"))app.innerHTML='<div id="mg"></div>';mgLoad()}else if(h==="profile"){app.innerHTML='<div id="pfe"></div><div id="pf"></div>';pfExtra();pfLoad()}else if(PAGES[h]){setTimeout(ntLoad);app.innerHTML=`<h1>${esc(PAGES[h][0])}</h1><div class="rich">${rich(PAGES[h][1])}</div>`}else app.innerHTML=(view[k]||view.home)(v);
+ if(!USER){gate();return}if((h.startsWith("u-")&&!FT("profiles"))||(h==="friends"&&!FT("friends"))||((h==="chats"||h.startsWith("chat-"))&&!FT("chat")))app.innerHTML=OFFM;else if(h.startsWith("u-")){app.innerHTML='<div id="pu"></div>';puLoad(h.slice(2))}else if(h==="friends"){app.innerHTML='<div id="fr"></div>';frLoad()}else if(h==="chats"||h.startsWith("chat-")){if(!$("#ch")||$("#ch").dataset.h!==h){app.innerHTML='<div id="ch"></div>';$("#ch").dataset.h=h;chLoad(h)}}else if(h==="messages"){if(!$("#mg"))app.innerHTML='<div id="mg"></div>';mgLoad()}else if(h==="profile"){app.innerHTML='<div id="pfe"></div><div id="pf"></div>';pfExtra();pfLoad()}else if(PAGES[h]){setTimeout(ntLoad);app.innerHTML=`<h1>${esc(PAGES[h][0])}</h1><div class="rich">${rich(PAGES[h][1])}</div>`}else app.innerHTML=(view[k]||view.home)(v);
  const isH=!h.startsWith("u-")&&h!=="friends"&&!h.startsWith("chat")&&h!=="messages"&&h!=="profile"&&!PAGES[h]&&(k==="home"||!view[k]);document.body.classList.toggle("home",isH);
  if(k==="search"){document.body.classList.add("so");const q=$("#hq");if(q&&q.value!==Q)q.value=Q;ds(Q);if(!Q&&q&&!KEEP)q.focus()}else if(document.activeElement!==$("#hq"))document.body.classList.remove("so");
  if($("#dw").classList.contains("open"))drawer();
@@ -475,7 +477,10 @@ function applyCfg(c){CFG={...CFG,...c};
  if(c.editorial)EDITORIAL=c.editorial;if(c.poll&&c.poll.q)POLL={q:c.poll.q,o:c.poll.o||[]};if(c.pages)PAGES={...PAGES,...c.pages};if(Array.isArray(c.ads))ADS=c.ads;
  $("#hn").textContent=CFG.name;$("#hb").textContent=CFG.name;if(img(CFG.banner))$("#bn").src=CFG.banner;$("#tk").hidden=!flag(CFG.ticker);
  foot();
+ document.documentElement.classList.toggle("noinst",!FT("install"));annBar();maintChk();
  renderNav()}
+function annBar(){let e=$("#ann");const a=CFG.ann||{};if(a.on!=="نعم"||!String(a.text||"").trim()){if(e)e.remove();return}if(!e){e=document.createElement("div");e.id="ann";document.body.insertBefore(e,document.body.firstChild)}e.className="ann "+(["info","warn","ok"].includes(a.tone)?a.tone:"info");const t=esc(a.text),l=/^(https?:\/\/|#[\w-]+$)/.test(a.link||"")?a.link:"";e.innerHTML=l?`<a href="${esc(l)}"${l[0]==="#"?"":' target="_blank" rel="noopener"'}>${t}</a>`:t}
+function maintChk(){const m=CFG.maint||{};let e=$("#mt");const on=m.on==="نعم"&&!/[?&]bypass=1/.test(location.search);if(!on){if(e){e.remove();document.body.style.overflow=""}return}if(!e){e=document.createElement("div");e.id="mt";document.body.appendChild(e)}e.innerHTML=`<div><h1>${esc(CFG.name||"")}</h1><p>${esc(m.text||"الموقع تحت الصيانة حالياً، نعود قريباً.")}</p></div>`;document.body.style.overflow="hidden"}
 let CML={};
 const pcG=()=>ls("pc")||{};
 function cmR(aid){const c=$("#cl");if(!c)return;const L=CML[aid]||[],ids=new Set(L.map(x=>x.id)),ok=new Set(L.map(x=>x.name+"|"+x.text)),now=Date.now();
@@ -617,10 +622,10 @@ function dr(o){const d=$("#dw");if(!d||(o&&!USER))return;d.classList.toggle("ope
 function drawer(){const h="#"+(location.hash.slice(1)||"home"),n=nUn(),sv=saved().length,c=x=>x?`<i class="cn">${x.toLocaleString("ar-EG")}</i>`:"",
  ln=(href,t,x)=>`<a class="dl${h===href?" on":""}" href="${href}"><span>${t}</span>${x||""}</a>`;
  $("#dn").textContent=CFG.name;
- $("#dl").innerHTML=ln("#home","الرئيسية")+ln("#archive","الأرشيف")+ln("#submit","أرسل مشاركتك")+`<div class="dsh">الأقسام</div>`+SEC.map((s,i)=>{const k=by(i).length;return k?ln("#s-"+i,secI(i)+" "+esc(s),c(k)):""}).join("")}
+ $("#dl").innerHTML=ln("#home","الرئيسية")+ln("#archive","الأرشيف")+ln("#submit","أرسل مشاركتك")+`<div class="dsh">الأقسام</div>`+SEC.map((s,i)=>{const k=by(i).length;return k&&!SH(s)?ln("#s-"+i,secI(i)+" "+esc(s),c(k)):""}).join("")}
 /* ===== الفوتر ===== */
 function foot(){const P=(h,x)=>`<a href="#${h}">${esc(PAGES[h]?PAGES[h][0]:x)}</a>`;
- $("#ft").innerHTML=`<div class="wrap fg"><div class="fc fbr"><b>${esc(CFG.name)}</b><p>تشارككم لحظاتكم دائماً. أخبار القرية ومناسباتها وشخصياتها في مكان واحد.</p><div class="soc">${soc(0)}</div></div><div class="fc"><h4>الأقسام</h4>${MAIN.map(i=>`<a href="#s-${i}">${secI(i)} ${SEC[i]}</a>`).join("")}<a href="#archive">الأرشيف</a></div><div class="fc"><h4>عن المجلة</h4>${P("about","من نحن")}${P("editorial","هيئة التحرير")}${P("ads","أعلن معنا")}<a href="privacy.html">سياسة الخصوصية</a></div><div class="fc"><h4>تواصل معنا</h4>${P("contact","تواصل معنا")}<a href="#submit">أرسل مشاركتك</a><a href="#notifications">الإشعارات</a></div></div><div class="wrap fcp">© ${new Date().getFullYear()} ${esc(CFG.name)}. جميع الحقوق محفوظة. <span dir="ltr">· v4.3</span></div>`}
+ $("#ft").innerHTML=`<div class="wrap fg"><div class="fc fbr"><b>${esc(CFG.name)}</b><p>تشارككم لحظاتكم دائماً. أخبار القرية ومناسباتها وشخصياتها في مكان واحد.</p><div class="soc">${soc(0)}</div></div><div class="fc"><h4>الأقسام</h4>${MAIN.filter(i=>!SH(SEC[i])).map(i=>`<a href="#s-${i}">${secI(i)} ${SEC[i]}</a>`).join("")}<a href="#archive">الأرشيف</a></div><div class="fc"><h4>عن المجلة</h4>${P("about","من نحن")}${P("editorial","هيئة التحرير")}${P("ads","أعلن معنا")}<a href="privacy.html">سياسة الخصوصية</a></div><div class="fc"><h4>تواصل معنا</h4>${P("contact","تواصل معنا")}<a href="#submit">أرسل مشاركتك</a><a href="#notifications">الإشعارات</a></div></div><div class="wrap fcp">© ${new Date().getFullYear()} ${esc(CFG.name)}. جميع الحقوق محفوظة. <span dir="ltr">· v4.3</span></div>`}
 /* ===== الأعضاء وتسجيل الدخول ===== */
 Object.assign(IC,{user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'});
 let USER=ls("sr_u");if(USER&&USER.adm){USER=null;try{localStorage.removeItem("sr_u");localStorage.removeItem("sr_tok")}catch(e){}}
@@ -859,7 +864,7 @@ const puInfo=u=>{const R=[];if(u.age!=null)R.push(["العمر",(+u.age).toLocal
 function pfUpd(me){if(me){USER={...USER,...me};ls("sr_u",USER);uBtn()}}
 function pfDraw(){const b=$("#pf");if(!b||PFE||$("#pfc")&&$("#pfc").value)return;const p=PF,tab=ls("pftab2")||"about",d=x=>esc(String(x||"").slice(0,10)),N={like:"👍 إعجاب",love:"❤️ حب",haha:"😂 ضحك",wow:"😮 اندهاش",sad:"😢 حزن",angry:"😡 غضب"},box=(n,l)=>`<div class="pfs"><b>${(+n).toLocaleString("ar-EG")}</b><span>${l}</span></div>`,no='<span class="mu">لم يُضف بعد</span>',T=(k,n)=>`<button class="${tab===k?"on":""}" onclick="ls('pftab2','${k}');pfDraw()">${n}</button>`;
  const meta=[rl(),p.age!=null?(+p.age).toLocaleString("ar-EG")+" سنة":"",p.cn!=null?(+p.cn).toLocaleString("ar-EG")+" تعليق":""].filter(Boolean).map(esc).join(" · ");
- const cover=`<div class="cov pfh"><div class="cvb"></div><div class="cvi"><span class="pfav"><span class="av big" role="button" tabindex="0" style="cursor:zoom-in" onclick="avZoom(this)" aria-label="تكبير الصورة">${avH(p)}</span><button class="pfcam" onclick="pfAv()" aria-label="تغيير الصورة الشخصية">📷</button></span><div><h1>${esc(p.name)}</h1><small>${meta}</small></div></div>${p.bio?`<div class="pfbio">${esc(p.bio)}</div>`:""}<div class="cva"><button class="btn g" onclick="pfEdit()">تعديل الملف</button><a class="btn" href="#friends">الأصدقاء</a><a class="btn" href="#chats">الرسائل</a><a class="btn" href="#notifications">الإشعارات</a><button class="btn" onclick="ls('pftab2','sv');pfDraw()">المحفوظات</button>${fbBtn(p.fb)}</div></div><input type="file" id="pfph" accept="image/*" hidden onchange="pfAvPick(this)">`;
+ const cover=`<div class="cov pfh"><div class="cvb"></div><div class="cvi"><span class="pfav"><span class="av big" role="button" tabindex="0" style="cursor:zoom-in" onclick="avZoom(this)" aria-label="تكبير الصورة">${avH(p)}</span><button class="pfcam" onclick="pfAv()" aria-label="تغيير الصورة الشخصية">📷</button></span><div><h1>${esc(p.name)}</h1><small>${meta}</small></div></div>${p.bio?`<div class="pfbio">${esc(p.bio)}</div>`:""}<div class="cva"><button class="btn g" onclick="pfEdit()">تعديل الملف</button>${FT("friends")?`<a class="btn" href="#friends">الأصدقاء</a>`:""}${FT("chat")?`<a class="btn" href="#chats">الرسائل</a>`:""}<a class="btn" href="#notifications">الإشعارات</a><button class="btn" onclick="ls('pftab2','sv');pfDraw()">المحفوظات</button>${fbBtn(p.fb)}</div></div><input type="file" id="pfph" accept="image/*" hidden onchange="pfAvPick(this)">`;
  let c;
  if(tab==="act")c=`<div class="pcd">${p.cn!=null?`<h2>إحصاءاتي</h2><div class="pfg">${box(p.cn,"تعليق")}${box(p.ok,"تعليق منشور")}${box(p.rn,"تفاعل")}</div><p>${Object.entries(p.kinds||{}).map(([k,n])=>`${N[k]||esc(k)}: ${+n}`).join("، ")}</p>`:""}<h2>آخر تعليقاتي</h2>${p.comments.map(c=>`<div class="pfc"><a href="#a-${esc(c.ref)}">${esc(c.title||"موضوع محذوف")}</a><p>${esc(c.text)}</p><small class="mu">${d(c.date)}، ${esc(c.st)}</small></div>`).join("")||'<p class="mu">لم تكتب تعليقات بعد.</p>'}</div>`;
  else if(tab==="sv")c=`<div class="pcd"><h2>المحفوظات</h2>${saved().map(id=>{const a=DATA.find(x=>String(x.id)===String(id));return`<div class="pfc"><a href="#a-${esc(id)}">${esc(a?a.title:"منشور محفوظ")}</a> <button class="btn" onclick="bk('${esc(id)}')">إزالة</button></div>`}).join("")||'<p class="mu">لا توجد محفوظات.</p>'}<small class="mu">المحفوظات مخزنة على هذا الجهاز.</small></div>`;
@@ -956,19 +961,20 @@ addEventListener("hashchange",()=>{nmSync()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)fbCt()});
 setInterval(fbCt,60000);setTimeout(()=>{fbTabs();fbCt()},400);
 /* الرئيسية: صندوق المشاركة */
-function fbCompose(){if(!USER||USER.adm)return"";const f=esc(String(USER.name||"").split(" ")[0]);
+function fbCompose(){if(!USER||USER.adm||!FT("homeShare")||!FT("submit"))return"";const f=esc(String(USER.name||"").split(" ")[0]);
  return`<div class="cmp"><a class="av cma" href="#profile" aria-label="ملفي الشخصي">${avH(USER)}</a><a class="cmi" href="#submit"><span>ماذا تريد أن تشارك مع أهل صراوة يا ${f}؟</span><b class="cmb">مشاركة</b></a></div>`}
 {const o=view.home;view.home=function(){return fbCompose()+o.apply(this,arguments)}}
+{const o=view.submit;view.submit=function(){return FT("submit")?o.apply(this,arguments):OFFM}}
 /* صفحة الخدمات / القائمة */
 view.services=()=>{if(!USER)return"";
  const c=n=>n?`<i class="bd2">${(+n).toLocaleString("ar-EG")}</i>`:"",
  T=(h,i,t,n)=>`<a class="tle" href="${h}"><span class="ti">${ic(i)}</span><b>${t}</b>${c(n)}</a>`,
  B=(f,i,t)=>`<button class="tle" onclick="${f}"><span class="ti">${ic(i)}</span><b>${t}</b></button>`,mem=!USER.adm,
- svc=["خدمات القرية","إعلانات مبوبة","مبادرات أهلية","أعمال خيرية","عزاء ووفاة","أفراح وزفاف","مواليد","تهنئة وتكريم","المغتربون","مسابقات"].map(n=>SEC.indexOf(n)).filter(i=>i>=0);
+ svc=["خدمات القرية","إعلانات مبوبة","مبادرات أهلية","أعمال خيرية","عزاء ووفاة","أفراح وزفاف","مواليد","تهنئة وتكريم","المغتربون","مسابقات"].map(n=>SEC.indexOf(n)).filter(i=>i>=0&&!SH(SEC[i]));
  return`<h1 class="fbh">القائمة</h1>`+(mem?`<a class="pcard" href="#profile"><span class="av big">${avH(USER)}</span><span>${esc(USER.name)}<br><small class="mu">عرض ملفك الشخصي</small></span></a>`:"")+
  `<h2 class="h">حسابي</h2><div class="tg">${mem?T("#profile","user","ملفي الشخصي")+T("#friends","users","الأصدقاء",FBC.f)+T("#chats","msg","الرسائل",FBC.m):""}${T("#notifications","bell","الإشعارات",nUn())}${T("#saved","bm","المحفوظات",saved().length)}</div>`+
- `<h2 class="h">الخدمات</h2><div class="tg">${T("#submit","send","أرسل مشاركتك")}${T("#archive","box","الأرشيف")}${svc.map(i=>T("#s-"+i,"news",esc(SEC[i]),by(i).length)).join("")}${T("#contact","info","تواصل معنا")}</div>`+
- `<h2 class="h">كل الأقسام</h2><div class="chips">${SEC.map((s,i)=>by(i).length?`<a class="chip" href="#s-${i}">${esc(s)}</a>`:"").join("")}</div>`+
+ `<h2 class="h">الخدمات</h2><div class="tg">${FT("submit")?T("#submit","send","أرسل مشاركتك"):""}${T("#archive","box","الأرشيف")}${svc.map(i=>T("#s-"+i,"news",esc(SEC[i]),by(i).length)).join("")}${T("#contact","info","تواصل معنا")}</div>`+
+ `<h2 class="h">كل الأقسام</h2><div class="chips">${SEC.map((s,i)=>by(i).length&&!SH(s)?`<a class="chip" href="#s-${i}">${esc(s)}</a>`:"").join("")}</div>`+
  `<h2 class="h">الإعدادات</h2><div class="tg">${B("theme()","moon","الوضع الليلي")}${B("nTog()","bell",nIsOn()?"إيقاف إشعارات المتصفح":"تشغيل إشعارات المتصفح")}${B("inst()","grid","تثبيت التطبيق")}${B("uOut()","out","تسجيل الخروج")}<a class="tle" href="privacy.html"><span class="ti">${ic("info")}</span><b>سياسة الخصوصية</b></a></div>`};
 {const o=crumbs;crumbs=function(h){o(h);const t={services:"القائمة",friends:"الأصدقاء",chats:"الرسائل",messages:"مراسلة الإدارة",profile:"ملفي الشخصي"}[h]||(h.startsWith("chat-")?"محادثة":h.startsWith("u-")?(PUN[h]||"ملف عضو"):"");
  if(t)$("#nav").innerHTML=`<div class="bc" role="navigation"><a href="#home">الرئيسية</a><span class="sep" aria-hidden="true">‹</span><span class="cur" aria-current="page">${t}</span></div>`}}
