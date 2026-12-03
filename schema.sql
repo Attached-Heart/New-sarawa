@@ -139,3 +139,12 @@ CREATE TABLE IF NOT EXISTS "kv" (
   v   TEXT,
   exp INTEGER NOT NULL DEFAULT 0
 );
+
+-- طلبات المراسلة بين غير الأصدقاء (pending = بانتظار الموافقة، ok = موافَق، no = مرفوض).
+-- يُنشأ تلقائياً عند أول استخدام، وهذا السطر لمن يفضّل إنشاءه يدوياً.
+CREATE TABLE IF NOT EXISTS "طلبات المراسلة" (
+  _rowid INTEGER PRIMARY KEY AUTOINCREMENT,
+  "from" TEXT NOT NULL, "to" TEXT NOT NULL, status, date,
+  UNIQUE("from", "to")
+);
+-- حالة الرسالة في "رسائل الأعضاء".seen:  ''/NULL = أُرسلت ✓ ، 'وصل' = وصلت ✓✓ ، 'نعم' = قُرئت ✓✓ ملوّنة
