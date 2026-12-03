@@ -607,7 +607,8 @@ async function commentsH_(env, p, me) {
 const MSG_ = 'المراسلات';
 async function erase_(env, uid) {
   const m = await mem_(env, uid); if (!m) return;
-  await ensureReq_(env);
+  await ensureReq_(env); await ensureMemCols_(env);
+  const av0 = await one(env, 'SELECT avc FROM "الأعضاء" WHERE uid = ?', String(uid));
   const h = await uh_(uid), mail = String(m.email || '').toLowerCase(), refs = new Set();
   const note = rows => rows.forEach(r => refs.add(S_(r.ref)));
   note(await all(env, 'SELECT id AS ref FROM "التفاعلات" WHERE device = ?', h));
@@ -627,8 +628,9 @@ async function erase_(env, uid) {
   ];
   if (mail) for (const t of ['المشاركات', 'الاشتراكات']) st.push(D(`DELETE FROM "${t}" WHERE lower(CAST(contact AS TEXT)) = ?`, mail));
   /* العضو المحظور يبقى له المعرّف وحالة الحظر فقط */
-  st.push(m.status === 'محظور' ? D(`UPDATE "الأعضاء" SET name = 'محذوف', email = '', avatar = '', role = 'member' WHERE uid = ?`, String(uid)) : D('DELETE FROM "الأعضاء" WHERE uid = ?', String(uid)));
+  st.push(m.status === 'محظور' ? D(`UPDATE "الأعضاء" SET name = 'محذوف', email = '', avatar = '', avc = '', avp = '', bio = '', birth = '', fb = '', gl = '', role = 'member' WHERE uid = ?`, String(uid)) : D('DELETE FROM "الأعضاء" WHERE uid = ?', String(uid)));
   await env.DB.batch(st); /* ذرّي */
+  const om = MEDIA_AV_.exec(S_(av0 && av0.avc)); if (om) { try { await run(env, 'DELETE FROM media WHERE k = ?', om[1]); } catch (e) {} }
   const v = await ver_(env), keys = ['rxall'];
   refs.forEach(id => keys.push('rx' + id, 'cm' + id + '@' + v));
   await kdel(env, ...keys);
@@ -711,8 +713,10 @@ async function vGoogle_(cred, cid) {
 async function vFb_(tok, aid) {
   const g = async p => { try { return await (await fetch('https://graph.facebook.com/' + GV_ + '/' + p + (p.indexOf('?') < 0 ? '?' : '&') + 'access_token=' + encodeURIComponent(String(tok || '')))).json(); } catch (e) { return {}; } };
   const a = await g('app'); if (!a || String(a.id) !== String(aid)) throw new VErr('رمز فيسبوك غير صالح');
-  const j = await g('me?fields=id,name,email,picture.width(120).height(120)'); if (!j || !j.id) throw new VErr('تعذر التحقق من حساب فيسبوك');
-  return { id: j.id, name: j.name || '', email: j.email || '', avatar: (j.picture && j.picture.data && j.picture.data.url) || '' };
+  let j = await g('me?fields=id,name,email,link,picture.width(120).height(120)');
+  if (!j || !j.id) j = await g('me?fields=id,name,email,picture.width(120).height(120)');
+  if (!j || !j.id) throw new VErr('تعذر التحقق من حساب فيسبوك');
+  return { id: j.id, name: j.name || '', email: j.email || '', link: j.link || '', avatar: (j.picture && j.picture.data && j.picture.data.url) || '' };
 }
 async function memLogin_(env, p) {
   const g = p.action === 'authGoogle', A = (await cfg_(env)).auth || {};
@@ -721,7 +725,9 @@ async function memLogin_(env, p) {
   catch (e) { return J({ error: e instanceof VErr ? e.message : (g ? 'تعذر التحقق من حساب جوجل' : 'تعذر التحقق من حساب فيسبوك') }); }
   const uid = (g ? 'g_' : 'f_') + u.id, fx = v => String(v || '').slice(0, 150), av = /^https:\/\//.test(u.avatar) ? u.avatar.slice(0, 500) : '', now = new Date().toISOString();
   /* إدراج أو تحديث بعبارة واحدة؛ المحظور لا يُحدَّث فيرجع changes = 0 */
-  const r = await run(env, `INSERT INTO "الأعضاء"(uid, provider, name, email, avatar, role, status, created, last) VALUES(?, ?, ?, ?, ?, 'member', 'نشط', ?, ?) ON CONFLICT(uid) DO UPDATE SET avatar = COALESCE(NULLIF(excluded.avatar, ''), "الأعضاء".avatar), last = excluded.last WHERE "الأعضاء".status IS NOT 'محظور'`, uid, g ? 'google' : 'facebook', fx(u.name) || 'عضو', fx(u.email), av, now, now);
+  await ensureMemCols_(env);
+  const fl = u.link ? cleanLink_(u.link, FB_HOSTS_) : '';
+  const r = await run(env, `INSERT INTO "الأعضاء"(uid, provider, name, email, avatar, avp, fb, role, status, created, last) VALUES(?, ?, ?, ?, ?, ?, ?, 'member', 'نشط', ?, ?) ON CONFLICT(uid) DO UPDATE SET avp = COALESCE(NULLIF(excluded.avp, ''), "الأعضاء".avp), avatar = CASE WHEN COALESCE("الأعضاء".avc, '') <> '' THEN "الأعضاء".avatar ELSE COALESCE(NULLIF(excluded.avatar, ''), "الأعضاء".avatar) END, fb = COALESCE(NULLIF("الأعضاء".fb, ''), excluded.fb), last = excluded.last WHERE "الأعضاء".status IS NOT 'محظور'`, uid, g ? 'google' : 'facebook', fx(u.name) || 'عضو', fx(u.email), av, av, fl || '', now, now);
   if (!(r.meta && r.meta.changes)) return J({ error: 'هذا الحساب محظور' });
   return J({ token: await mkTok_(env, uid), me: await pubMe_(await mem_(env, uid)) });
 }
@@ -740,15 +746,96 @@ async function claim_(env, k, ttlSec) {
   return !!(r.meta && r.meta.changes);
 }
 
+/* ============ بيانات الملف الشخصي الإضافية ============ */
+/* أعمدة جديدة في الأعضاء: bio نبذة، birth تاريخ الميلاد (YYYY-MM-DD)، fb رابط فيسبوك، gl رابط جوجل، priv الخصوصية (JSON)،
+   avc صورة رفعها العضو (فارغة = يستعمل صورة حسابه)، avp صورة حسابه الأصلية من جوجل/فيسبوك. تُضاف تلقائيًّا مرة واحدة. */
+let memCols_ = false;
+async function ensureMemCols_(env) {
+  if (memCols_) return;
+  const cols = (await all(env, 'PRAGMA table_info("الأعضاء")')).map(r => r.name);
+  for (const c of ['bio', 'birth', 'fb', 'gl', 'priv', 'avc', 'avp']) if (cols.indexOf(c) < 0) { try { await run(env, 'ALTER TABLE "الأعضاء" ADD COLUMN ' + c); } catch (e) {} }
+  memCols_ = true;
+}
+/* من يرى كل حقل: me = صاحب الملف فقط، friends = أصدقاؤه، all = كل أعضاء المجلة */
+const PRIV_DEF_ = { bio: 'all', email: 'me', birth: 'me', age: 'friends', fb: 'friends', gl: 'friends', last: 'friends' };
+const PRIV_LV_ = ['me', 'friends', 'all'];
+const privOf_ = v => { let o = {}; try { o = JSON.parse(v || '{}') || {}; } catch (e) {} const r = {}; Object.keys(PRIV_DEF_).forEach(k => { r[k] = PRIV_LV_.indexOf(o[k]) >= 0 ? o[k] : PRIV_DEF_[k]; }); return r; };
+const canSee_ = (lv, self, friend) => !!(self || lv === 'all' || (lv === 'friends' && friend));
+const ageOf_ = b => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(S_(b)); if (!m) return null;
+  const n = new Date(); let a = n.getUTCFullYear() - +m[1], mo = n.getUTCMonth() + 1;
+  if (mo < +m[2] || (mo === +m[2] && n.getUTCDate() < +m[3])) a--;
+  return a;
+};
+const FB_HOSTS_ = /(^|\.)(facebook\.com|fb\.com|fb\.me)$/, GL_HOSTS_ = /(^|\.)(google\.com|g\.co|goo\.gl|share\.google)$/;
+/* رابط مسموح من نطاقات محددة فقط: '' = فارغ، null = غير صالح */
+function cleanLink_(v, re) {
+  v = String(v || '').trim(); if (!v) return '';
+  if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
+  let u; try { u = new URL(v); } catch (e) { return null; }
+  if (!re.test(u.hostname.toLowerCase()) || u.username || u.password) return null;
+  u.protocol = 'https:'; u.hash = '';
+  const t = u.toString(); return t.length > 200 ? null : t;
+}
+const MEDIA_AV_ = /\/media\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg)$/;
+/* حفظ بيانات العضو: يقبل حقولاً جزئية (الحقل الغائب يبقى كما هو) */
+async function saveProfile_(env, p) {
+  const m = await memOf_(env, p.token); if (!m) return J({ error: 'expired' });
+  if (m.status === 'محظور') return J({ error: 'حسابك محظور' });
+  await ensureMemCols_(env);
+  const x = await one(env, 'SELECT * FROM "الأعضاء" WHERE uid = ?', String(m.uid)); if (!x) return J({ error: 'expired' });
+  const has = k => p[k] !== undefined && p[k] !== null;
+  const name = String(has('name') ? p.name : m.name).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g, '').replace(/\s+/g, ' ').trim();
+  if (name.length < 2 || name.length > 40) return J({ error: 'الاسم من حرفين إلى 40 حرفاً' });
+  if (name !== m.name && STAFF_.indexOf(m.role) < 0 && /(admin|[إا]دار[ةه]|المجلة)/i.test(name)) return J({ error: 'هذا الاسم غير متاح، اختر اسماً آخر' });
+  const bio = has('bio') ? String(p.bio).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, 200) : S_(x.bio);
+  let birth = has('birth') ? String(p.birth).trim() : S_(x.birth);
+  if (birth) {
+    const mm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birth), d = mm && new Date(Date.UTC(+mm[1], +mm[2] - 1, +mm[3]));
+    const ok = d && d.getUTCFullYear() === +mm[1] && d.getUTCMonth() === +mm[2] - 1 && d.getUTCDate() === +mm[3], age = ok ? ageOf_(birth) : -1;
+    if (!ok || age < 13 || age > 110) return J({ error: 'تاريخ الميلاد غير صحيح' });
+  }
+  const fb = has('fb') ? cleanLink_(p.fb, FB_HOSTS_) : S_(x.fb), gl = has('gl') ? cleanLink_(p.gl, GL_HOSTS_) : S_(x.gl);
+  if (fb === null) return J({ error: 'رابط فيسبوك غير صحيح، يجب أن يكون من facebook.com' });
+  if (gl === null) return J({ error: 'رابط جوجل غير صحيح، يجب أن يكون من google.com' });
+  const cur = privOf_(x.priv), pr = {}, inP = p.priv && typeof p.priv === 'object' ? p.priv : {};
+  Object.keys(PRIV_DEF_).forEach(k => { pr[k] = PRIV_LV_.indexOf(inP[k]) >= 0 ? inP[k] : cur[k]; });
+  if (!await claim_(env, 'pf_' + m.uid, 3)) return J({ error: 'انتظر ثواني قبل الحفظ مرة أخرى' });
+  await run(env, 'UPDATE "الأعضاء" SET name = ?, bio = ?, birth = ?, fb = ?, gl = ?, priv = ? WHERE uid = ?', name, bio, birth, fb, gl, JSON.stringify(pr), String(m.uid));
+  if (name !== m.name) { await run(env, 'UPDATE "التعليقات" SET name = ? WHERE uid = ?', name, await uh_(m.uid)); await bump_(env); }
+  return J({ ok: 1, me: await pubMe_(await mem_(env, m.uid)) });
+}
+/* تغيير الصورة الشخصية: key = مفتاح صورة JPEG مرفوعة عبر /upload?for=avatar، أو reset = العودة لصورة الحساب */
+async function setAvatar_(env, p) {
+  const m = await memOf_(env, p.token); if (!m) return J({ error: 'expired' });
+  if (m.status === 'محظور') return J({ error: 'حسابك محظور' });
+  await ensureMemCols_(env); await ensureMedia_(env);
+  const x = await one(env, 'SELECT avatar, avp, avc FROM "الأعضاء" WHERE uid = ?', String(m.uid)); if (!x) return J({ error: 'expired' });
+  let url = '', avc = '', k = '';
+  if (p.reset) url = S_(x.avp);
+  else {
+    k = String(p.key || '').split('?')[0].split('/').pop();
+    if (!MEDIA_KEY_.test(k) || !/\.jpg$/.test(k)) return J({ error: 'ملف غير صالح' });
+    if (!await one(env, 'SELECT 1 AS x FROM media WHERE k = ?', k)) return J({ error: 'تعذّر العثور على الصورة المرفوعة، أعد المحاولة' });
+    url = avc = p.__origin + '/media/' + k;
+  }
+  const avp = S_(x.avp) || (S_(x.avc) ? '' : S_(x.avatar));
+  await run(env, 'UPDATE "الأعضاء" SET avatar = ?, avc = ?, avp = ? WHERE uid = ?', url, avc, avp, String(m.uid));
+  const old = MEDIA_AV_.exec(S_(x.avc)); if (old && old[1] !== k) { try { await run(env, 'DELETE FROM media WHERE k = ?', old[1]); } catch (e) {} }
+  await run(env, 'UPDATE "التعليقات" SET avatar = ? WHERE uid = ?', url, await uh_(m.uid)); await bump_(env);
+  return J({ ok: 1, me: await pubMe_(await mem_(env, m.uid)) });
+}
+
 /* ============ الملف الشخصي والحذف (Code-5 12-profile) ============ */
 async function profile_(env, p) {
   const m = await memOf_(env, p.token); if (!m) return J({ error: 'expired' });
-  await ensureCodes_(env);
+  await ensureCodes_(env); await ensureMemCols_(env);
   const h = await uh_(m.uid), x = await one(env, 'SELECT * FROM "الأعضاء" WHERE uid = ?', String(m.uid)), T = {}, k = {};
   (await all(env, 'SELECT id, title FROM "المقالات"')).forEach(r => { T[r.id] = r.title; });
   const cs = await all(env, 'SELECT * FROM "التعليقات" WHERE uid = ? ORDER BY _rowid', h), rs = await all(env, 'SELECT * FROM "التفاعلات" WHERE device = ? ORDER BY _rowid', h);
   rs.forEach(r => { k[r.reaction] = (k[r.reaction] || 0) + 1; });
   return J({ p: { code: S_(x.code), name: m.name, email: m.email, avatar: m.avatar, provider: S_(x.provider), created: S_(x.created), last: S_(x.last),
+    bio: S_(x.bio), birth: S_(x.birth), age: ageOf_(x.birth), fb: S_(x.fb), gl: S_(x.gl), priv: privOf_(x.priv), hasAv: !!S_(x.avc),
     ...(STAFF_.indexOf(m.role) >= 0 ? { cn: cs.length, ok: cs.filter(r => r.status === 'معتمد').length, rn: rs.length, kinds: k } : {}),
     comments: cs.slice(-20).reverse().map(r => ({ ref: S_(r.ref), title: T[r.ref] || '', date: S_(r.date), text: S_(r.text).slice(0, 300), st: S_(r.status) })) } });
 }
@@ -851,11 +938,11 @@ export async function onUpload(ctx) {
   try {
     if (!env.DB) return J({ error: 'DB binding missing' }, 500);
     if (request.method !== 'POST') return J({ error: 'method not allowed' }, 405);
-    const forPost = new URL(request.url).searchParams.get('for') === 'post';
+    const forPost = new URL(request.url).searchParams.get('for') === 'post', forAv = new URL(request.url).searchParams.get('for') === 'avatar';
     const m = await memOf_(env, request.headers.get('x-token'));
     if (!m) return J({ error: 'expired' }, 401);
     if (m.status === 'محظور') return J({ error: 'حسابك محظور' }, 403);
-    if (!MEDIA_ON_(await cfg_(env), forPost ? 'mediaPosts' : 'mediaChat')) return J({ error: 'رفع الصور والفيديو متوقف حالياً من الإدارة' }, 403);
+    if (!forAv && !MEDIA_ON_(await cfg_(env), forPost ? 'mediaPosts' : 'mediaChat')) return J({ error: 'رفع الصور والفيديو متوقف حالياً من الإدارة' }, 403);
     if (Number(request.headers.get('content-length') || 0) > Math.ceil(VID_MAX_ * 4 / 3) + 1024) return J({ error: 'الملف كبير جداً' }, 413);
     if (!await claim_(env, 'up_' + m.uid, 3)) return J({ error: 'انتظر ثواني قبل رفع ملف آخر' }, 429);
     const b = (await request.text()).trim();
@@ -866,6 +953,8 @@ export async function onUpload(ctx) {
     const isM = c(4) === 0x66 && c(5) === 0x74 && c(6) === 0x79 && c(7) === 0x70;          /* ftyp: mp4 / mov */
     const isW = c(0) === 0x1A && c(1) === 0x45 && c(2) === 0xDF && c(3) === 0xA3;          /* webm */
     if (!isJ && !isM && !isW) return J({ error: 'نوع الملف غير مدعوم (صورة أو فيديو mp4/webm)' }, 400);
+    if (forAv && !isJ) return J({ error: 'الصورة الشخصية يجب أن تكون صورة JPEG' }, 400);
+    if (forAv && size > 400000) return J({ error: 'الصورة كبيرة جداً' }, 413);
     if (isJ && size > IMG_MAX_) return J({ error: 'الصورة كبيرة جداً' }, 413);
     if (!isJ && size > VID_MAX_) return J({ error: 'الفيديو أكبر من ' + (VID_MAX_ / 1048576) + ' ميغابايت' }, 413);
     await ensureMedia_(env);
@@ -1080,11 +1169,21 @@ async function friends_(env, p) {
     const c = String(p.code || '').toUpperCase(), u = Object.values(who).find(w => w.code === c);
     if (!u) return J({ error: 'العضو غير موجود' });
     const rel = all_.filter(x => (x.from === me && x.to === u.id) || (x.from === u.id && x.to === me))[0];
-    let created = '', last = ''; for (const r of await all(env, 'SELECT uid, created, last FROM "الأعضاء" ORDER BY _rowid')) if (await uh_(r.uid) === u.id) { created = S_(r.created); last = S_(r.last); break; }
+    await ensureMemCols_(env);
+    let created = '', last = '', row = null; for (const r of await all(env, 'SELECT * FROM "الأعضاء" ORDER BY _rowid')) if (await uh_(r.uid) === u.id) { created = S_(r.created); last = S_(r.last); row = r; break; }
     /* الإحصاءات للإدارة فقط، وآخر ظهور للأصدقاء والإدارة فقط */
     const staff = STAFF_.indexOf(m.role) >= 0, U = { id: u.id, name: u.name, av: u.av, code: u.code, joined: created };
     if (staff) U.cn = (await one(env, `SELECT COUNT(*) AS n FROM "التعليقات" WHERE uid = ? AND status = 'معتمد'`, u.id)).n;
-    if (staff || (rel && rel.status === 'ok')) U.last = last;
+    const friend = !!(rel && rel.status === 'ok'), self = u.id === me, pv = privOf_(row && row.priv), ok = k => canSee_(pv[k], self, friend);
+    if (staff || ok('last')) U.last = last;
+    if (row) {
+      if (S_(row.bio) && ok('bio')) U.bio = S_(row.bio);
+      if (S_(row.birth) && ok('birth')) U.birth = S_(row.birth);
+      if (ageOf_(row.birth) != null && ok('age')) U.age = ageOf_(row.birth);
+      if (S_(row.fb) && ok('fb')) U.fb = S_(row.fb);
+      if (S_(row.gl) && ok('gl')) U.gl = S_(row.gl);
+      if (S_(row.email) && ok('email')) U.email = S_(row.email);
+    }
     return J({ u: U,
       me: u.id === me, rel: !rel ? 'none' : rel.status === 'ok' ? 'friend' : rel.from === me ? 'sent' : 'incoming', can: !!on[me] && !!on[u.id] && !blocked(me, u.id) });
   }
@@ -1133,7 +1232,7 @@ async function reportArt_(env, p) {
 
 /* ---- توزيع إجراءات الأعضاء العامة (MEMA_) ---- */
 const MEMA_ = {
-  watch: watch_, friends: friends_, reactors: reactors_, reportArt: reportArt_, chat: chat_, myMsgs: myMsgs_, sendMsg: sendMsg_, profile: profile_, eraseMe: eraseMe_,
+  watch: watch_, friends: friends_, reactors: reactors_, reportArt: reportArt_, chat: chat_, myMsgs: myMsgs_, sendMsg: sendMsg_, profile: profile_, saveProfile: saveProfile_, setAvatar: setAvatar_, eraseMe: eraseMe_,
   authGoogle: memLogin_, authFb: memLogin_, delMine: delMine_,
   me: async (env, p) => { const m = await memOf_(env, p.token); return m && m.status !== 'محظور' ? J({ me: await pubMe_(m) }) : J({ error: 'expired' }); }
 };
