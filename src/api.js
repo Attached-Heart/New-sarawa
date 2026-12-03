@@ -261,10 +261,19 @@ async function doPost(env, request) {
   }
   const need = isC ? [p.name, p.text] : p.type === 'اشتراك' ? [/@/.test(p.contact) && p.contact] : map[p.type] ? [1] : [p.name, p.contact, p.text];
   if (need.some(x => !String(x || '').trim())) return J({ error: 'يرجى استكمال الحقول المطلوبة' });
+  let mk = [];
+  if (p.media && !isC && !map[p.type]) {
+    const mm = await memOf_(env, p.token);
+    if (!mm) return J({ error: 'سجّل الدخول لإرفاق صور أو فيديو' });
+    if (mm.status === 'محظور') return J({ error: 'حسابك محظور' });
+    const mr = await mediaKeys_(env, p.media, 'mediaPosts', 4); if (mr.err) return J({ error: mr.err });
+    mk = mr.list;
+  }
   const auto = !!mem && (mem.staff || A.auto === 'نعم'), cid = 'c' + crypto.randomUUID().slice(0, 8);
   const tbl = map[p.type] || 'المشاركات', ref = s(p.ref, 40), status = auto ? 'معتمد' : 'جديد';
   const base = [ref, p.date == null ? '' : p.date, p.type == null ? '' : p.type, s(p.name, 100), s(p.contact, 150), s(p.text, 3000), status];
   if (isC) await run(env, 'INSERT INTO "التعليقات"(ref, date, type, name, contact, text, status, reply, id, parent, uid, avatar) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', ...base, '', cid, s(p.parent, 60), mem ? await uh_(mem.uid) : '', mem ? mem.avatar : '');
+  else if (mk.length) { await ensurePostCol_(env); await run(env, 'INSERT INTO "المشاركات"(ref, date, type, name, contact, text, status, media) VALUES(?, ?, ?, ?, ?, ?, ?, ?)', ...base, mk.join(',')); }
   else await run(env, `INSERT INTO "${tbl}"(ref, date, type, name, contact, text, status) VALUES(?, ?, ?, ?, ?, ?, ?)`, ...base);
   if (auto) await kdel(env, 'cm' + ref + '@' + await ver_(env), 'rx' + ref);
   if (!map[p.type] || isC || p.type === 'اشتراك') await bumpA_(env);
@@ -437,7 +446,7 @@ async function settingsH_(env, p, me) {
       const r = me.role, o = { role: r, name: me.name, v: await aver_(env) };
       if (r === 'owner' || r === 'ads') o.cfg = await cfg_(env);
       if (['owner', 'chief', 'editor'].indexOf(r) >= 0) o.arts = (await all(env, 'SELECT * FROM "المقالات" ORDER BY _rowid')).map(obj_);
-      if (['owner', 'chief', 'moderator'].indexOf(r) >= 0) { o.subs = await withRow_(env, 'المشاركات', SUBC); o.coms = await withRow_(env, 'التعليقات', COMC); }
+      if (['owner', 'chief', 'moderator'].indexOf(r) >= 0) { o.subs = await withRow_(env, 'المشاركات', SUBC.concat(['media'])); o.coms = await withRow_(env, 'التعليقات', COMC); }
       if (r === 'owner' || r === 'chief') {
         o.stats = {
           pub: await cnt_(env, `SELECT COUNT(*) AS n FROM "المقالات" WHERE status = 'منشور'`),
@@ -797,6 +806,82 @@ async function msgH_(env, p, me) {
 /* ============ مراسلات الأعضاء (Code-5 14-chats) ============ */
 /* طلبات المراسلة بين غير الأصدقاء: pending = بانتظار الموافقة، ok = موافَق، no = مرفوض. تُنشأ تلقائياً عند أول استخدام. */
 let reqReady_ = false;
+/* ============ الوسائط: صور وفيديو في المراسلة ومشاركات الأعضاء (تخزين D1 فقط، بلا R2) ============ */
+/* الإيقاف من لوحة التحكم: cfg.mediaChat (الرسائل) و cfg.mediaPosts (المشاركات) — الافتراضي مفعّل، والقيمة 0 توقفه */
+const MEDIA_ON_ = (c, k) => { const v = c && c[k]; return v === undefined || (+v !== 0 && v !== ''); };
+const MEDIA_KEY_ = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|mp4|webm)$/;
+const IMG_MAX_ = 1400000;            /* بايت بعد الفك: صف D1 حده 2MB */
+const VID_MAX_ = 4 * 1024 * 1024;    /* الفيديو يُقسَّم إلى أجزاء في media_v */
+const VCH_CHARS_ = 699048;           /* طول جزء base64 (= 524286 بايت) — يجب أن يطابق VCH في media.js */
+const mdLbl_ = k => /\.jpg(,|$)/.test(String(k)) ? '📷 صورة' : '🎬 فيديو';
+let mediaReady_ = false;
+async function ensureMedia_(env) {
+  if (mediaReady_) return;
+  await run(env, 'CREATE TABLE IF NOT EXISTS media (k TEXT PRIMARY KEY, data TEXT NOT NULL, created TEXT)');
+  await run(env, 'CREATE TABLE IF NOT EXISTS media_v (k TEXT NOT NULL, n INTEGER NOT NULL, size INTEGER, data TEXT NOT NULL, created TEXT, PRIMARY KEY(k, n))');
+  mediaReady_ = true;
+}
+let postCol_ = false;
+async function ensurePostCol_(env) {
+  if (postCol_) return;
+  const cols = (await all(env, 'PRAGMA table_info("المشاركات")')).map(r => r.name);
+  if (cols.indexOf('media') < 0) { try { await run(env, 'ALTER TABLE "المشاركات" ADD COLUMN media'); } catch (e) {} }
+  postCol_ = true;
+}
+/* التحقق من مفاتيح ملفات مرفوعة مسبقاً قبل ربطها برسالة أو مشاركة */
+async function mediaKeys_(env, v, flag, max) {
+  const a = Array.isArray(v) ? v : v ? [v] : [];
+  if (!a.length) return { list: [] };
+  if (a.length > max) return { err: 'الحد الأقصى ' + max + ' ملفات' };
+  if (!MEDIA_ON_(await cfg_(env), flag)) return { err: 'إرسال الصور والفيديو متوقف حالياً من الإدارة' };
+  await ensureMedia_(env);
+  const list = [];
+  for (const x of a) {
+    const k = String(x || '').split('?')[0].split('/').pop();
+    if (!MEDIA_KEY_.test(k) || list.indexOf(k) >= 0) return { err: 'ملف غير صالح' };
+    const ex = /\.jpg$/.test(k) ? await one(env, 'SELECT 1 AS x FROM media WHERE k = ?', k) : await one(env, 'SELECT 1 AS x FROM media_v WHERE k = ? AND n = 0', k);
+    if (!ex) return { err: 'تعذّر العثور على الملف المرفوع، أعد المحاولة' };
+    list.push(k);
+  }
+  return { list };
+}
+/* POST /upload?for=chat|post — جسم الطلب base64 نصاً خاماً (العميل يضغط الصورة JPEG؛ الفيديو mp4/webm). يتطلب جلسة عضو. */
+export async function onUpload(ctx) {
+  const { request, env } = ctx;
+  try {
+    if (!env.DB) return J({ error: 'DB binding missing' }, 500);
+    if (request.method !== 'POST') return J({ error: 'method not allowed' }, 405);
+    const forPost = new URL(request.url).searchParams.get('for') === 'post';
+    const m = await memOf_(env, request.headers.get('x-token'));
+    if (!m) return J({ error: 'expired' }, 401);
+    if (m.status === 'محظور') return J({ error: 'حسابك محظور' }, 403);
+    if (!MEDIA_ON_(await cfg_(env), forPost ? 'mediaPosts' : 'mediaChat')) return J({ error: 'رفع الصور والفيديو متوقف حالياً من الإدارة' }, 403);
+    if (Number(request.headers.get('content-length') || 0) > Math.ceil(VID_MAX_ * 4 / 3) + 1024) return J({ error: 'الملف كبير جداً' }, 413);
+    if (!await claim_(env, 'up_' + m.uid, 3)) return J({ error: 'انتظر ثواني قبل رفع ملف آخر' }, 429);
+    const b = (await request.text()).trim();
+    if (b.length < 24 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b) || b.length % 4 === 1) return J({ error: 'ملف غير صالح' }, 400);
+    const size = Math.floor(b.length * 3 / 4) - (b.endsWith('==') ? 2 : b.endsWith('=') ? 1 : 0);
+    const h = atob(b.slice(0, 24)), c = i => h.charCodeAt(i);
+    const isJ = c(0) === 0xFF && c(1) === 0xD8 && c(2) === 0xFF;
+    const isM = c(4) === 0x66 && c(5) === 0x74 && c(6) === 0x79 && c(7) === 0x70;          /* ftyp: mp4 / mov */
+    const isW = c(0) === 0x1A && c(1) === 0x45 && c(2) === 0xDF && c(3) === 0xA3;          /* webm */
+    if (!isJ && !isM && !isW) return J({ error: 'نوع الملف غير مدعوم (صورة أو فيديو mp4/webm)' }, 400);
+    if (isJ && size > IMG_MAX_) return J({ error: 'الصورة كبيرة جداً' }, 413);
+    if (!isJ && size > VID_MAX_) return J({ error: 'الفيديو أكبر من ' + (VID_MAX_ / 1048576) + ' ميغابايت' }, 413);
+    await ensureMedia_(env);
+    const key = crypto.randomUUID() + (isJ ? '.jpg' : isM ? '.mp4' : '.webm'), now = new Date().toISOString();
+    if (isJ) await run(env, 'INSERT INTO media(k, data, created) VALUES(?, ?, ?)', key, b, now);
+    else {
+      try { for (let n = 0, i = 0; i < b.length; n++, i += VCH_CHARS_) await run(env, 'INSERT INTO media_v(k, n, size, data, created) VALUES(?, ?, ?, ?, ?)', key, n, size, b.slice(i, i + VCH_CHARS_), now); }
+      catch (e) { try { await run(env, 'DELETE FROM media_v WHERE k = ?', key); } catch (x) {} throw e; }
+    }
+    return J({ ok: 1, key, kind: isJ ? 'image' : 'video', url: new URL(request.url).origin + '/media/' + key });
+  } catch (e) {
+    console.error('upload error:', e && (e.stack || e.message || e));
+    return J({ error: 'تعذّر رفع الملف، أعد المحاولة' }, 500);
+  }
+}
+
 async function ensureReq_(env) {
   if (reqReady_) return;
   await run(env, 'CREATE TABLE IF NOT EXISTS "طلبات المراسلة" (_rowid INTEGER PRIMARY KEY AUTOINCREMENT, "from" TEXT NOT NULL, "to" TEXT NOT NULL, status TEXT, date TEXT, UNIQUE("from", "to"))');
@@ -807,7 +892,7 @@ let msgCols_ = false;
 async function ensureMsgCols_(env) {
   if (msgCols_) return;
   const cols = (await all(env, 'PRAGMA table_info("رسائل الأعضاء")')).map(r => r.name);
-  for (const c of ['rx', 'rp', 'ed']) if (cols.indexOf(c) < 0) { try { await run(env, 'ALTER TABLE "رسائل الأعضاء" ADD COLUMN ' + c); } catch (e) {} }
+  for (const c of ['rx', 'rp', 'ed', 'md']) if (cols.indexOf(c) < 0) { try { await run(env, 'ALTER TABLE "رسائل الأعضاء" ADD COLUMN ' + c); } catch (e) {} }
   msgCols_ = true;
 }
 const parseRx_ = v => { try { const o = JSON.parse(v || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
@@ -846,7 +931,7 @@ async function chat_(env, p) {
     rowsAll.forEach(r => {
       const o = r.from === me ? r.to : r.from; if (!who[o]) return;
       const t = T[o] || (T[o] = Object.assign({ unread: 0 }, who[o]));
-      t.last = S_(r.text).slice(0, 60); t.date = S_(r.date); t.mine = r.from === me ? 1 : 0; t.tick = tick(r);
+      t.last = (S_(r.text) || (r.md ? mdLbl_(r.md) : '')).slice(0, 60); t.date = S_(r.date); t.mine = r.from === me ? 1 : 0; t.tick = tick(r);
       if (r.to === me && r.seen !== 'نعم') t.unread++;
     });
     const list = [];
@@ -870,10 +955,11 @@ async function chat_(env, p) {
     const byId = {}; rows.forEach(r => { byId[r._rowid] = r; });
     const list = rows.map(r => {
       const o = { id: r._rowid, mine: r.from === me, text: S_(r.text), date: S_(r.date), tick: tick(r) };
+      if (r.md) o.md = S_(r.md).split(',');
       if (r.ed) o.ed = 1;
       const rx = parseRx_(r.rx), ks = Object.keys(rx);
       if (ks.length) { o.rx = {}; ks.forEach(k => { o.rx[rx[k]] = (o.rx[rx[k]] || 0) + 1; }); if (rx[me]) o.my = rx[me]; }
-      const q = r.rp && byId[r.rp]; if (q) o.rp = { id: q._rowid, mine: q.from === me, text: S_(q.text).slice(0, 80) };
+      const q = r.rp && byId[r.rp]; if (q) o.rp = { id: q._rowid, mine: q.from === me, text: (S_(q.text) || (q.md ? mdLbl_(q.md) : '')).slice(0, 80) };
       return o;
     }).slice(-100);
     /* القراءة تُسجَّل بعد الموافقة فقط؛ الطلب غير المقبول يظهر كـ"وصلت" */
@@ -890,7 +976,7 @@ async function chat_(env, p) {
   if (p.op === 'report') {
     const rk = 'rep_' + me + peer;
     if (await kget(env, rk)) return J({ error: 'أرسلت بلاغاً عن هذا العضو مؤخراً' });
-    const last = (await CH()).filter(r => r.from === peer && r.to === me).slice(-5).map(r => S_(r.text));
+    const last = (await CH()).filter(r => r.from === peer && r.to === me).slice(-5).map(r => S_(r.text) || (r.md ? '[وسائط]' : ''));
     if (!last.length) return J({ error: 'لا توجد رسائل للإبلاغ عنها' });
     if (!await claim_(env, rk, 3600)) return J({ error: 'أرسلت بلاغاً عن هذا العضو مؤخراً' });
     await addMsg_(env, m.uid, 'member', ('بلاغ عن العضو: ' + who[peer].name + ' #' + who[peer].code + '\n' + last.join('\n')).slice(0, 1000));
@@ -915,7 +1001,8 @@ async function chat_(env, p) {
     return J({ ok: 1 });
   }
   if (p.op === 'send') {
-    const t = clean_(p.text); if (!t) return J({ error: 'اكتب رسالتك أولاً' });
+    const t = clean_(p.text), mr = await mediaKeys_(env, p.media, 'mediaChat', 1); if (mr.err) return J({ error: mr.err });
+    if (!t && !mr.list.length) return J({ error: 'اكتب رسالتك أولاً' });
     if (!on[me] || !on[peer]) return J({ error: 'المراسلة غير مفعّلة لدى أحد الطرفين' });
     if (blocked(me, peer) || blocked(peer, me)) return J({ error: 'لا يمكن إرسال رسالة لهذا العضو' });
     const prs = (await CH()).filter(r => (r.from === me && r.to === peer) || (r.from === peer && r.to === me));
@@ -926,7 +1013,7 @@ async function chat_(env, p) {
     }
     if (!await claim_(env, 'ch_' + me, 5)) return J({ error: 'انتظر ثواني قبل الإرسال' });
     const rpRow = p.rp ? prs.find(r => String(r._rowid) === String(p.rp)) : null;
-    await run(env, 'INSERT INTO "رسائل الأعضاء"("from", "to", text, date, seen, rp) VALUES(?, ?, ?, ?, ?, ?)', me, peer, t, new Date().toISOString(), '', rpRow ? rpRow._rowid : null);
+    await run(env, 'INSERT INTO "رسائل الأعضاء"("from", "to", text, date, seen, rp, md) VALUES(?, ?, ?, ?, ?, ?, ?)', me, peer, t, new Date().toISOString(), '', rpRow ? rpRow._rowid : null, mr.list[0] || null);
     return J({ ok: 1 });
   }
   if (p.op === 'reqok') { await setReq(peer, me, 'ok'); return J({ ok: 1 }); }

@@ -1,7 +1,8 @@
 /* ============================================================
    src/worker.js — نقطة دخول Cloudflare Worker الواحدة
    /api        → الواجهة (src/api.js)
-   /media/<id> → الصور المرفوعة (src/media.js)
+   /upload     → رفع صور/فيديو الأعضاء (api.onUpload)
+   /media/<id> → الصور والفيديو المرفوعة (src/media.js)
    أي مسار آخر → ملفات الموقع من مجلد public (ربط ASSETS)
    scheduled   → النشر التلقائي على فيسبوك كل 10 دقائق (من wrangler.toml)
    ============================================================ */
@@ -12,6 +13,7 @@ export default {
   async fetch(request, env, ctx) {
     const p = new URL(request.url).pathname;
     if (p === '/api' || p === '/api/') return api.onRequest({ request, env, params: {}, waitUntil: ctx.waitUntil.bind(ctx) });
+    if (p === '/upload') return api.onUpload({ request, env });
     const m = /^\/media\/([^/]+)$/.exec(p);
     if (m) {
       const c = { request, env, params: { key: m[1] } };
