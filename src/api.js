@@ -144,7 +144,8 @@ const obj_ = r => { const o = {}; KEYS.forEach(k => { o[k] = r[k] == null ? '' :
 async function pub_(env) {
   const k = 'pub@' + await ver_(env); let L = await cget(env, k);
   if (!L) {
-    L = (await all(env, `SELECT * FROM "المقالات" WHERE status = 'منشور' ORDER BY _rowid`)).map(r => { const o = obj_(r); delete o.fb; return o; });
+    const AV = {}; for (const r of await all(env, `SELECT code, avatar FROM "الأعضاء" WHERE code IS NOT NULL AND code <> ''`)) if (/^https:\/\//.test(S_(r.avatar))) AV[r.code] = S_(r.avatar);
+    L = (await all(env, `SELECT * FROM "المقالات" WHERE status = 'منشور' ORDER BY _rowid`)).map(r => { const o = obj_(r); delete o.fb; o.aav = o.acode ? (AV[o.acode] || '') : ''; return o; });
     await cput(env, k, L, 900);
   }
   return L;
@@ -1204,7 +1205,7 @@ async function friends_(env, p) {
     await ensureMemCols_(env);
     let created = '', last = '', row = null; for (const r of await all(env, 'SELECT * FROM "الأعضاء" ORDER BY _rowid')) if (await uh_(r.uid) === u.id) { created = S_(r.created); last = S_(r.last); row = r; break; }
     /* الإحصاءات للإدارة فقط، وآخر ظهور للأصدقاء والإدارة فقط */
-    const staff = STAFF_.indexOf(m.role) >= 0, U = { id: u.id, name: u.name, av: u.av, code: u.code, joined: created };
+    const staff = STAFF_.indexOf(m.role) >= 0, U = { id: u.id, name: u.name, av: u.av, code: u.code };
     if (staff) U.cn = (await one(env, `SELECT COUNT(*) AS n FROM "التعليقات" WHERE uid = ? AND status = 'معتمد'`, u.id)).n;
     const friend = !!(rel && rel.status === 'ok'), self = u.id === me, pv = privOf_(row && row.priv), ok = k => canSee_(pv[k], self, friend);
     if (staff || ok('last')) U.last = last;
