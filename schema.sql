@@ -55,7 +55,8 @@ CREATE INDEX IF NOT EXISTS idx_rx_device ON "التفاعلات"(device);
 -- 5) the rest ---------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS "المشاركات" (
   _rowid INTEGER PRIMARY KEY AUTOINCREMENT,
-  ref, date, type, name, contact, text, status
+  ref, date, type, name, contact, text, status,
+  media                                -- مفاتيح الصور/الفيديو مفصولة بفاصلة (تُضاف تلقائياً في القواعد القائمة)
 );
 
 CREATE TABLE IF NOT EXISTS "الاشتراكات" (
@@ -106,7 +107,8 @@ CREATE TABLE IF NOT EXISTS "رسائل الأعضاء" (
   "from", "to", text, date, seen,
   rx,   -- تفاعلات JSON: { handle: emoji }
   rp,   -- _rowid للرسالة المردود عليها
-  ed    -- وقت التعديل (NULL = لم تُعدَّل)
+  ed,   -- وقت التعديل (NULL = لم تُعدَّل)
+  md    -- مفتاح صورة/فيديو مرفق (يُضاف تلقائياً في قواعد البيانات القائمة)
 );
 CREATE INDEX IF NOT EXISTS idx_chat_from ON "رسائل الأعضاء"("from");
 CREATE INDEX IF NOT EXISTS idx_chat_to   ON "رسائل الأعضاء"("to");
@@ -151,3 +153,9 @@ CREATE TABLE IF NOT EXISTS "طلبات المراسلة" (
   UNIQUE("from", "to")
 );
 -- حالة الرسالة في "رسائل الأعضاء".seen:  ''/NULL = أُرسلت ✓ ، 'وصل' = وصلت ✓✓ ، 'نعم' = قُرئت ✓✓ ملوّنة
+
+-- الوسائط المرفوعة من الأعضاء (تُنشأ تلقائياً عند أول رفع؛ هنا لمن يفضّل إنشاءها يدوياً).
+-- media: صور JPEG بصيغة base64. media_v: الفيديو مقسّم إلى أجزاء (n = 0,1,2...) و size = الحجم الكلي بالبايت.
+-- الإيقاف من لوحة التحكم: «الربط والنشر» → صلاحيات الأعضاء (cfg.mediaChat / cfg.mediaPosts).
+CREATE TABLE IF NOT EXISTS media (k TEXT PRIMARY KEY, data TEXT NOT NULL, created TEXT);
+CREATE TABLE IF NOT EXISTS media_v (k TEXT NOT NULL, n INTEGER NOT NULL, size INTEGER, data TEXT NOT NULL, created TEXT, PRIMARY KEY(k, n));
