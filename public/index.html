@@ -634,7 +634,15 @@ async function emGo(b){const f=b.closest(".emf"),q=c=>(f.querySelector(c)||{}).v
  r&&stt(r,"",WAIT);let j;
  try{j=await fapi(up?"signUp":"signInWithPassword",{email:em,password:pw,returnSecureToken:true})}catch(x){return er("تعذر الاتصال، تحقق من الإنترنت")}
  if(!j||j.error||!j.idToken)return er(FERR[String((j&&j.error&&j.error.message)||"").split(" ")[0]]||"تعذر تسجيل الدخول، حاول مرة أخرى");
- uAuth({action:"authFire",idToken:j.idToken,name:nm})}
+ if(up){try{await fapi("update",{idToken:j.idToken,displayName:nm,returnSecureToken:false})}catch(x){}
+  if(AU().verify==="نعم"){EMTOK=j.idToken;EMODE="in";emR();const g=$("#ur");try{const v=await fapi("sendOobCode",{requestType:"VERIFY_EMAIL",idToken:j.idToken});if(v.error)throw 0;g&&stt(g,"ok","تم إنشاء حسابك. أرسلنا رابط التأكيد إلى بريدك، افتحه ثم سجّل الدخول (راجع الرسائل المزعجة أيضاً).")}catch(x){g&&stt(g,"er","أُنشئ الحساب لكن تعذر إرسال رابط التأكيد. سجّل الدخول واضغط «إعادة إرسال الرابط».")}return}}
+ emFin(j.idToken,nm)}
+let EMTOK="";
+async function emFin(tok,nm){const r=$("#ur"),j=await post({action:"authFire",idToken:tok,name:nm});
+ if(j.token)return setU(j);
+ if(j.error==="unverified"){EMTOK=tok;const m="فعّل بريدك أولاً: افتح رابط التأكيد الذي أرسلناه إليك ثم سجّل الدخول.";r?stt(r,"er",esc(m)+' <span role="button" tabindex="0" style="cursor:pointer;text-decoration:underline" onclick="emSend()">إعادة إرسال الرابط</span>'):tst(m);return}
+ const m=j.error||"تعذر تسجيل الدخول";r?stt(r,"er",esc(m)):tst(m)}
+async function emSend(){const r=$("#ur");r&&stt(r,"",WAIT);try{const j=await fapi("sendOobCode",{requestType:"VERIFY_EMAIL",idToken:EMTOK});if(j.error)throw 0;r&&stt(r,"ok","أرسلنا رابط التأكيد إلى بريدك، راجع الرسائل المزعجة أيضاً")}catch(x){r&&stt(r,"er","تعذر إرسال الرابط، حاول بعد قليل")}}
 async function emRst(b){const f=b.closest(".emf"),e=((f.querySelector(".eme")||{}).value||"").trim(),r=$("#ur");
  if(!e){r&&stt(r,"er","اكتب بريدك أولاً ثم اضغط «نسيت كلمة السر»");return}
  r&&stt(r,"",WAIT);try{const j=await fapi("sendOobCode",{requestType:"PASSWORD_RESET",email:e});if(j.error)throw 0;r&&stt(r,"ok","أرسلنا رابط تغيير كلمة السر إلى بريدك، راجع الرسائل المزعجة أيضاً")}catch(x){r&&stt(r,"er","تعذر إرسال الرابط، تأكد من صحة البريد")}}
