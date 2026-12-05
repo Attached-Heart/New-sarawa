@@ -721,20 +721,21 @@ async function vFb_(tok, aid) {
   return { id: j.id, name: j.name || '', email: j.email || '', link: j.link || '', avatar: (j.picture && j.picture.data && j.picture.data.url) || '' };
 }
 /* دخول البريد وكلمة السر عبر Firebase Auth: نتحقق من رمز الدخول عند جوجل نفسه بمفتاح المشروع المضبوط من الإدارة */
-async function vFire_(idToken, key, name) {
+async function vFire_(idToken, key, name, needVerify) {
   const bad = () => new VErr('تعذر التحقق من الحساب');
   let r; try { r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + encodeURIComponent(String(key || '')), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: String(idToken || '') }) }); } catch (e) { throw bad(); }
   if (r.status !== 200) throw bad();
   let j; try { j = await r.json(); } catch (e) { throw bad(); }
   const x = j && j.users && j.users[0];
   if (!x || !x.localId || x.disabled) throw new VErr('رمز الدخول غير صالح');
+  if (needVerify && !x.emailVerified) throw new VErr('unverified'); /* الإدارة تشترط تأكيد البريد */
   const em = String(x.email || '');
   return { id: x.localId, name: x.displayName || String(name || '').trim().slice(0, 60) || em.split('@')[0], email: em, avatar: x.photoUrl || '' };
 }
 async function memLogin_(env, p) {
   const g = p.action === 'authGoogle', fe = p.action === 'authFire', A = (await cfg_(env)).auth || {};
   let u;
-  try { if (!(g ? A.google : fe ? A.fire : A.fb)) throw new VErr('تسجيل الدخول بهذه الطريقة غير مفعّل'); u = g ? await vGoogle_(p.cred, A.google) : fe ? await vFire_(p.idToken, A.fire, p.name) : await vFb_(p.token, A.fb); }
+  try { if (!(g ? A.google : fe ? A.fire : A.fb)) throw new VErr('تسجيل الدخول بهذه الطريقة غير مفعّل'); u = g ? await vGoogle_(p.cred, A.google) : fe ? await vFire_(p.idToken, A.fire, p.name, A.verify === 'نعم') : await vFb_(p.token, A.fb); }
   catch (e) { return J({ error: e instanceof VErr ? e.message : (g ? 'تعذر التحقق من حساب جوجل' : fe ? 'تعذر التحقق من الحساب' : 'تعذر التحقق من حساب فيسبوك') }); }
   const uid = (g ? 'g_' : fe ? 'e_' : 'f_') + u.id, fx = v => String(v || '').slice(0, 150), av = /^https:\/\//.test(u.avatar) ? u.avatar.slice(0, 500) : '', now = new Date().toISOString();
   /* إدراج أو تحديث بعبارة واحدة؛ المحظور لا يُحدَّث فيرجع changes = 0 */
